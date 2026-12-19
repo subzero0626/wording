@@ -13,7 +13,7 @@ G.ui = (function () {
     elCodex, elCodexTab, elCodexList, elCodexCount, elCodexTickets, elCodexFoot,
     elSkins, elSkinTab, elSkinsList, elSkinsCount,
     elChip, elToasts, elPauseVeil, elIdleVeil, elPenVeil, elTutVeil, playEl, appEl,
-    elTip, elTipText;
+    elTip, elTipText, elDie;
 
   var penPicking = false;
   var tutStep = 0;
@@ -85,6 +85,7 @@ G.ui = (function () {
     elIdleVeil = document.getElementById('idleVeil');
     elPenVeil = document.getElementById('penVeil');
     elTutVeil = document.getElementById('tutVeil');
+    elDie = elWordPop.querySelector('.wp-die');
     elTip = document.getElementById('tip');
     elTipText = elTip ? elTip.querySelector('.tip-t') : null;
 
@@ -571,7 +572,14 @@ G.ui = (function () {
       claimN = Math.round(G.state.vault || 0);
       if (claimN > 0) claimKind = 'bank';
     }
-    if (claimKind) {
+    if (ent.text === 'DICE') claimKind = 'dice';
+
+    /* 주사위 면은 주사위일 때만 꺼내 놓는다 */
+    elDie.classList.toggle('hidden', claimKind !== 'dice');
+    elDie.classList.remove('rolling', 'settled');
+    if (claimKind === 'dice') showDie(ent.data.lastPip || 0);
+
+    if (claimKind === 'bank') {
       claim.classList.remove('hidden');
       claim.disabled = false;
       claim.textContent = '찾기 ' + U.money(claimN);
@@ -581,6 +589,16 @@ G.ui = (function () {
         var pay = G.behaviors.claimVault(ent);
         if (pay > 0) G.ui.toast('금고에서 <b>' + U.money(pay) + '</b> 을 찾았다 · 이자는 만기까지');
         closePopovers();
+      };
+    } else if (claimKind === 'dice') {
+      /* 금고를 찾는 것과 달리 창을 닫지 않는다 — 구르는 것을 보는 것이
+         이 단어의 전부라, 눈금이 멎는 자리까지는 보여 주어야 한다 */
+      claim.classList.remove('hidden');
+      syncDiceBtn(ent);
+      claim.onclick = function (ev) {
+        ev.stopPropagation();
+        if (!G.board.get(ent.id) || rolling) return;
+        rollDieAnim(ent);
       };
     } else {
       claim.classList.add('hidden');
@@ -596,6 +614,69 @@ G.ui = (function () {
     elWordPop.style.left = U.clamp(p.x - w / 2, 8, aw - w - 8) + 'px';
     elWordPop.style.top = U.clamp(p.y + 22, 8, ah - h - 8) + 'px';
   }
+  /* ------------------------------------------------------------------
+     주사위 — 패널 안에서 굴린다.
+     점 아홉 자리 중 눈금마다 쓰는 자리가 정해져 있다 (가운데는 홀수에만).
+     ------------------------------------------------------------------ */
+  var DIE_PIPS = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8]
+  };
+  var rolling = false;
+
+  function showDie(pip) {
+    var on = DIE_PIPS[pip] || [];
+    var dots = elDie.children;
+    for (var i = 0; i < dots.length; i++) {
+      dots[i].classList.toggle('on', on.indexOf(i) >= 0);
+    }
+  }
+
+  /** 버튼 글씨를 지금 상태에 맞춘다 — 차례가 아니면 남은 시간을 적는다 */
+  function syncDiceBtn(ent) {
+    var claim = elWordPop.querySelector('.wp-claim');
+    if (!claim || rolling) return;
+    if (ent.data.ready) {
+      claim.disabled = false;
+      claim.textContent = '굴리기';
+    } else {
+      claim.disabled = true;
+      var left = Math.max(0, C.PAY_PERIOD - (ent.data.rollT || 0));
+      claim.textContent = '다음 차례까지 ' + Math.ceil(left) + '초';
+    }
+  }
+
+  /** 눈금을 돌리다 멎게 한다. 결과는 구르기 전에 이미 정해져 있다 */
+  function rollDieAnim(ent) {
+    var r = G.rollDice(ent);
+    if (!r) return;
+    rolling = true;
+    var claim = elWordPop.querySelector('.wp-claim');
+    claim.disabled = true;
+    claim.textContent = '구르는 중';
+    elDie.classList.remove('settled');
+    elDie.classList.add('rolling');
+
+    var ticks = 0;
+    var spin = setInterval(function () {
+      showDie(1 + Math.floor(Math.random() * C.DICE_FACES));
+      if (++ticks >= 11) {
+        clearInterval(spin);
+        elDie.classList.remove('rolling');
+        elDie.classList.add('settled');
+        showDie(r.pip);
+        rolling = false;
+        ent.data.lastPip = r.pip;
+        toast('주사위 <b>' + r.pip + '</b> · <b>' + U.money(r.gain) + '</b>');
+        if (popEnt === ent) syncDiceBtn(ent);
+      }
+    }, 62);
+  }
+
   var popToken = 0;
   var popEnt = null;
 
@@ -608,6 +689,9 @@ G.ui = (function () {
   function renderPayLine() {
     if (!popEnt) return;
     if (!G.board.get(popEnt.id)) { closePopovers(); return; }
+
+    /* 주사위는 버튼에 남은 시간이 적혀 있어 매 프레임 고쳐 써야 한다 */
+    if (popEnt.text === 'DICE') syncDiceBtn(popEnt);
 
     /* BOX 는 기본 벌이가 없다 — 넣은 글자 수와 쌓인 돈만 */
     if (popEnt.text === 'BOX') {

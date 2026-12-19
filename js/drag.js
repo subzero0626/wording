@@ -111,7 +111,6 @@ G.drag = (function () {
     offY = e.y - p.y;
     rawX = e.x; rawY = e.y;
     tgtX = e.x; tgtY = e.y;      // 무거운 것이 엉뚱한 데서 따라오지 않게
-    downX = p.x; downY = p.y;
 
     e.dragging = true;
     e.jump = null;
@@ -129,10 +128,6 @@ G.drag = (function () {
   /* 무거운 것을 끌 때 따라갈 목표 자리 */
   var tgtX = 0, tgtY = 0;
 
-  /* 누르기 시작한 자리 — 끌지 않고 누르기만 했는지 가리는 데 쓴다.
-     moved 는 1px 만 움직여도 서므로 손떨림까지 끌림으로 쳐서 따로 둔다 */
-  var downX = 0, downY = 0;
-  var CLICK_SLOP = 5;
 
   function onMove(ev) {
     if (!cur) return;
@@ -504,15 +499,6 @@ G.drag = (function () {
       try { delete e.el._dragPointerId; } catch (err) { }
     }
     e.resetJumpTimer();
-
-    /* 끌지 않고 누르기만 한 것이면 — 지금은 주사위를 굴리는 데 쓴다.
-       보드를 누르는 동사는 여기 말고 쓰이는 데가 없다 (더블클릭은 뜻 팝오버).
-       끌어서 옮기려던 것까지 굴려 버리면 안 되므로 손이 움직인 거리를 본다 */
-    if (!moved && e.type === 'word' && G.rollDice) {
-      var up = ev ? localPoint(ev) : null;
-      var slip = up ? Math.abs(up.x - downX) + Math.abs(up.y - downY) : 0;
-      if (!up || slip <= CLICK_SLOP) G.rollDice(e);
-    }
 
     var s = snap;
     var wasOutside = outside;

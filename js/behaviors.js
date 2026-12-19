@@ -347,7 +347,7 @@ G.behaviors = (function () {
 
   /**
    * 주사위를 굴린다. 차례가 돌아와 있을 때만 구른다.
-   * @return 받은 액수 (못 굴렸으면 0)
+   * @return { pip, gain } · 차례가 아직이면 0
    */
   G.rollDice = function (e) {
     if (!e || e.type !== 'word' || e.text !== 'DICE' || e.burning) return 0;
@@ -358,10 +358,9 @@ G.behaviors = (function () {
     var gain = pip * C.DICE_PAY;
     G.state.money += gain;
     G.state.totalEarned += gain;
-    e.setBadge(String(pip));
     G.ui.floatMoney(e.x, e.y - 6, gain);
     G.fx.burst(e.x, e.y, '150,120,170', 14, 70);
-    return gain;
+    return { pip: pip, gain: gain };
   };
 
   function reward(mul, flat) {
@@ -994,7 +993,7 @@ G.behaviors = (function () {
     DICE: function (e, dt) {
       e.incomeMul = 0;
       if (e.data.ready) {
-        e.setBadge('굴리기', 'good');
+        e.setBadge('굴릴 차례', 'good');
         return;
       }
       e.data.rollT = (e.data.rollT || 0) + dt;

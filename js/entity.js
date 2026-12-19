@@ -237,6 +237,16 @@ var G = window.G || (window.G = {});
     if (this.crownEl) return;
     this.crownEl = document.createElement('div');
     this.crownEl.className = 'crown';
+    /* clip-path 로 오려낸 삼각형은 뾰족한 끝이 뭉개져 왕관으로 보이지 않았다.
+       테두리와 알과 띠를 따로 그려 넣은 svg 를 쓴다 */
+    this.crownEl.innerHTML =
+      '<svg viewBox="0 0 32 22" aria-hidden="true">' +
+        '<path class="cr-b" d="M2.6 6.4 8.4 12 16 2.2 23.6 12l5.8-5.6-2.1 12.3a1.6 1.6 0 0 1-1.6 1.3H6.3a1.6 1.6 0 0 1-1.6-1.3Z"/>' +
+        '<rect class="cr-r" x="5.6" y="16.4" width="20.8" height="2.5" rx="1.25"/>' +
+        '<circle class="cr-j" cx="2.6" cy="5.6" r="2.3"/>' +
+        '<circle class="cr-j" cx="16" cy="2.0" r="2.5"/>' +
+        '<circle class="cr-j" cx="29.4" cy="5.6" r="2.3"/>' +
+      '</svg>';
     this.el.appendChild(this.crownEl);
   };
 
