@@ -153,14 +153,10 @@
     </div>
   </div>
 
-  <!-- 오래 손대지 않으면 보드를 재워 둔다 -->
-  <div id="idleVeil" class="hidden">
-    <div class="veil-inner">
-      <h1>SLEEPING</h1>
-      <p class="tiny">한동안 손대지 않아 보드를 재웠습니다.</p>
-      <p class="tiny">아무 곳이나 누르면 다시 깨어납니다.</p>
-    </div>
-  </div>
+  <!-- 오래 손대지 않으면 보드를 재워 둔다.
+       글씨는 두지 않는다 — 흐려진 것 자체가 멈췄다는 표시이고,
+       아무 곳이나 누르면 깨어나므로 따로 일러 줄 것이 없다 -->
+  <div id="idleVeil" class="hidden" aria-hidden="true"></div>
 
   <!-- 단어 뜻 팝오버 (더블클릭) -->
   <div id="wordPop" class="pop hidden">
@@ -187,6 +183,18 @@
       <div class="pen-keys" id="penKeys"></div>
       <button type="button" class="pen-cancel" id="penCancel">취소</button>
     </div>
+  </div>
+
+  <!-- 화면 아래 가운데 — 조용히 돌아가는 한 줄 안내.
+       처음 보는 사람에게만 필요한 것이라, 단어를 어느 정도 만들고 나면 사라진다 -->
+  <div id="tip" aria-hidden="true">
+    <svg class="tip-i" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9.2 18h5.6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.1 1 1.7h5.2c.1-.6.4-1.2 1-1.7A6 6 0 0 0 12 3Z"
+            fill="none" stroke="currentColor" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="tip-k">TIP</span>
+    <span class="tip-t"></span>
   </div>
 
   <!-- 토스트 -->

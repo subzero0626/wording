@@ -132,11 +132,23 @@ G.C = {
   TICKET_PACKS: [1],           // 구매창에서 한 번에 집을 수 있는 묶음
 
   /* 도감 힌트 단계별로 내야 하는 장수
-     1장: 첫 글자 + 갈래 / 3장: 짧은 설명 / 5장: 철자 대부분 */
+     1장: 첫 글자 / 3장: 짧은 설명 / 5장: 철자 대부분
+     한때 1장이 "첫 글자 + 갈래" 였는데, 도감을 생물·무생물·개념 셋으로 끊고
+     나니 묶음이 잠긴 칸에도 보여서 갈래가 공짜로 풀렸다. 1장은 첫 글자만 준다 */
   HINT_TICKETS: [1, 3, 5],
 
-  OFFLINE_CAP: 7200,     // 오프라인 수입 인정 최대 초 (2시간)
-  OFFLINE_RATE: 0.1,     // 그동안 벌었을 액수의 이 비율만 준다
+  /* --- 자리를 비운 동안 ---
+     2시간·10% 이던 때에는 하룻밤 자고 와도 받는 것이 보드 한 시간 벌이의
+     5분의 1이라, 사실상 "자리를 비우면 아무것도 없다" 였다. 그래서 하루에
+     한 번씩 들여다보는 사람에게는 게임이 전혀 굴러가지 않았다.
+     네 시간은 한숨 자고 오거나 하루 일과를 보고 오는 시간이다 —
+     그 한 번이 헛되지 않을 만큼만 준다. */
+  OFFLINE_CAP: 14400,    // 오프라인 수입 인정 최대 초 (4시간)
+  OFFLINE_RATE: 0.25,    // 그동안 벌었을 액수의 이 비율만 준다
+
+  /* 화면 아래 한 줄이 머무는 시간(초). 설명이 아니라 흘려 읽는 글이라
+     계속 돌아간다 — 굴려 본 사람에게도 가끔 처음 보는 줄이 하나씩 나온다 */
+  TIP_PERIOD: 20,
   IDLE_AFTER: 60,        // 이만큼 손대지 않으면 켜 둔 채로도 방치로 넘어간다 (1분)
 
   /* --- 별이 떨구는 힌트권 ---
@@ -292,18 +304,47 @@ G.C = {
   UP_MUL: [1.25, 1.5, 2],        // 성공했을 때의 영구 벌이 배수
 
   /* --- 서로 밀어내는 거리 ---
-     PUSH_SHRINK 만큼은 파고들 수 있다. 0 이면 글자 상자가 닿기만 해도 밀려나서
+     이만큼은 파고들 수 있다. 0 이면 글자 상자가 닿기만 해도 밀려나서
      보드가 실제보다 빽빽하게 느껴진다.
-     자석끼리만은 같은 극처럼 군다 — 보통 거리의 MAGNET_PUSH 배로 밀어낸다. */
-  PUSH_SHRINK: 7,
+     자석끼리만은 같은 극처럼 군다 — 보통 거리의 MAGNET_PUSH 배로 밀어낸다.
+
+     가로세로를 따로 둔다. 글자 상자는 세로가 유독 부풀어 있다 — line-height 가
+     normal(약 1.2) 이라 글자 위아래로 빈 띠가 생기고, 거기에 상하 패딩이 또
+     붙는다. 33px 글자의 대문자 높이는 23px 쯤인데 상자는 52px 쯤 된다.
+     가로는 글자 폭에 패딩만 얹혀 거의 맞으므로 조금만 줄인다.
+     겉모습(CSS)은 건드리지 않고 충돌 판정만 글자에 붙인다 — line-height 를
+     고치면 보드 위 모든 것의 크기가 바뀌어 저장된 좌표까지 어긋난다. */
+  PUSH_SHRINK: 7,        // 가로 (하위 호환용 이름 — board.blocked 도 쓴다)
+  PUSH_SHRINK_X: 7,
+  PUSH_SHRINK_Y: 20,
   MAGNET_PUSH: 3,
+  /* 구석에 몰려 어느 축으로도 비켜설 수 없을 때 서로 튕겨 내는 속도(px/s).
+     밀어내기는 벽이 도로 밀어 버리면 아무 일도 못 한다 — 속도를 주어야
+     관성 이동이 구석 밖으로 데리고 나온다. 한 번에 보드를 가로지르지 않을
+     만큼만 둔다 (감쇠가 걸려 금세 멎는다) */
+  CORNER_BOUNCE: 90,
+
+  /* --- 벽(ROCK) 을 손으로 지나갈 때 ---
+     벽은 저절로 움직이는 것만 막는 것이 아니라 손에 쥔 것도 막는다.
+     막힌 쪽으로는 안 가고 열린 축으로만 미끄러진다 — 아예 멎어 버리면
+     벽을 따라 돌아가는 길이 없어 손이 묶인 것처럼 느껴진다.
+
+     끌 때는 무엇이든 손을 한 박자 늦게 따라온다. 손가락에 딱 붙어 즉각
+     움직이면 쥐고 있다는 느낌이 없고, 종이 위를 미끄러지는 결과도 맞지 않는다.
+     값이 클수록 빨리 따라온다 (dt 를 곱해 쓰므로 프레임레이트와 무관).
+     돌은 무거우니 한참 더 느리다 — 끌어 보면 그것만 무게가 다르다는 게 손에 온다 */
+  DRAG_LAG: 26,          // 낱글자 · 덩어리 · 보통 단어
+  HEAVY_DRAG_LAG: 5,     // 벽(def.solid) — 돌덩이
 
   /* 유령은 아무도 보지 않을 때만 움직인다. 자리를 비운 동안의 몫(OFFLINE_RATE)에
      한 마리마다 이만큼 더해진다 — 보드를 지키고 있으면 아무 일도 하지 않으니,
      켜 두고 보는 쪽이 언제나 이득이라는 규칙은 그대로다.
-     네 마리까지만 센다. 그 위로는 보드를 유령으로 도배하는 것이 답이 된다 */
+     켜 둔 동안에는 제 벌이도 0 이다 (behaviors.js 의 GHOST) — 보드 한 칸을
+     통째로 내주는 값이라야 방치 몫을 받는 것이 거래가 된다.
+     다섯 마리까지만 센다 (기본 25% + 25%p = 50%). 그 위로는 보드를 유령으로
+     도배하는 것이 답이 된다 */
   GHOST_OFFLINE: 0.05,
-  GHOST_MAX: 4,
+  GHOST_MAX: 5,
 
   /* --- 톱니바퀴 ---
      이가 맞물리려면 그냥 가까운 정도로는 안 되고 거의 겹치도록 붙여야 한다.
@@ -460,13 +501,44 @@ G.wordValue = function (len, mult) {
    바닥에 떨어진 것 STAR 가 힌트권을 떨군다 — MOUSE 가 주워 온다
                     SHOP 은 잔돈을 바로 준다
    ========================================================================== */
+
+/* 도감을 가르는 세 묶음. 서른일곱 칸이 한 줄로 늘어서 있으면 어디까지 봤는지
+   알 수 없어서, 큰 덩어리로 끊어 준다. 묶음은 잠긴 칸에도 보인다 —
+   그래서 힌트 1단계에서 갈래를 빼고 첫 글자만 알려 주는 것으로 바꾸었다
+   (안 그러면 1장짜리 힌트가 공짜로 풀린다).
+   새 단어를 넣을 때는 group 을 셋 중 하나로 적어 준다. */
+G.GROUPS = ['생물', '무생물', '개념'];
+
+/* 묶음마다 색을 하나씩 준다. 종이결 위에 올라가는 색이라 쨍한 원색은 쓰지 않고,
+   채도를 눌러 바랜 쪽으로 맞췄다 — 머리글 글씨는 읽힐 만큼만 진하게 두고,
+   옅은 쪽은 밑줄과 바탕 쪽에서 쓴다 (css 의 --g / --g-soft / --g-wash).
+   생물은 풀빛, 무생물은 해·불·쇠붙이가 모여 있어 따뜻한 쪽, 개념은 만질 수 없는
+   것들이라 차가운 쪽으로 갈랐다.
+
+   글씨 색은 종이(#f6f4f0) 위에서 대비 4.7~5.0 이 나오는 선까지만 눌렀다.
+   10.5px 짜리 작은 글씨라 더 바래면 읽히지 않는다 — 한 단계 더 옅게 잡았더니
+   3.7 까지 떨어져서 되돌렸다. 옅은 느낌은 밑줄과 바탕 쪽에서 맡는다.
+
+   칸은 겹쳐 쌓이는 카드라 색이 전부 불투명해야 한다. 반투명으로 두면 테두리와
+   바탕 너머로 밑에 깔린 카드가 비쳐서 카드로 보이지 않는다 — 그래서 종이색
+   패널(250,248,244) 위에 섞은 값을 미리 계산해 박아 두었다.
+   (soft 20% → line, wash 5% → bg, hover 10% → hovBg) */
+G.GROUP_COLOR = {
+  '생물':   { fg: '#45794f', soft: 'rgba(79,138,94,.20)',
+              line: '#d8e2d6', bg: '#f1f3ec', hovBg: '#e9ede5', actBg: '#dfe6dc' },
+  '무생물': { fg: '#a1543f', soft: 'rgba(178,96,76,.20)',
+              line: '#ecdad2', bg: '#f6f0ec', hovBg: '#f3e9e3', actBg: '#eee0d9' },
+  '개념':   { fg: '#53708f', soft: 'rgba(95,127,166,.20)',
+              line: '#dbe0e4', bg: '#f2f2f0', hovBg: '#ebecec', actBg: '#e1e5e8' }
+};
+
 G.WORDS = [
 
   /* ------------------------------------------------------------------
      하늘
      ------------------------------------------------------------------ */
   {
-    id: 'SUN', kind: '자연', tags: [],
+    id: 'SUN', group: '무생물', kind: '자연', tags: [],
     desc: '곁의 단어들이 돈을 더 자주 번다.',
     hint: '낮에 뜬다',
     color: { fg: '#b3760a', bd: '#f2d38a' },
@@ -474,7 +546,7 @@ G.WORDS = [
     motion: null
   },
   {
-    id: 'MOON', kind: '자연', tags: [],
+    id: 'MOON', group: '무생물', kind: '자연', tags: [],
     desc: '곁의 단어들이 한 번에 더 많이 번다.',
     hint: '밤에 뜬다',
     color: { fg: '#5a5f86', bd: '#c3c7e2' },
@@ -482,7 +554,7 @@ G.WORDS = [
     motion: null
   },
   {
-    id: 'STAR', kind: '자연', tags: [],
+    id: 'STAR', group: '무생물', kind: '자연', tags: [],
     desc: '아주 가끔 곁에 힌트권을 떨어뜨린다. 오래 두면 사라진다.',
     hint: '반짝이고 멀다',
     color: { fg: '#8a7a2e', bd: '#e6dca0' },
@@ -491,7 +563,7 @@ G.WORDS = [
     act: 'star', actChance: 0.02
   },
   {
-    id: 'WIND', kind: '자연', tags: [],
+    id: 'WIND', group: '무생물', kind: '자연', tags: [],
     desc: '가끔 돌풍을 일으켜 가벼운 것을 밀고, 다음 글자를 앞당긴다.',
     hint: '불어온다',
     color: { fg: '#6b7f8a', bd: '#c6d5db' },
@@ -504,7 +576,7 @@ G.WORDS = [
      물
      ------------------------------------------------------------------ */
   {
-    id: 'WATER', kind: '자연', tags: ['wet'],
+    id: 'WATER', group: '무생물', kind: '자연', tags: ['wet'],
     desc: '곁에서 타고 있는 불을 끈다. 불을 끌 수 있는 유일한 단어다.',
     hint: '고여 있다',
     color: { fg: '#1d6fa5', bd: '#9dc9e4' },
@@ -512,7 +584,7 @@ G.WORDS = [
     motion: { min: 14, max: 26, range: 70 }
   },
   {
-    id: 'ICE', kind: '자연', tags: ['cold', 'wet'],
+    id: 'ICE', group: '무생물', kind: '자연', tags: ['cold', 'wet'],
     desc: '주변을 얼려 움직임을 크게 줄인다. FISH·SEED 에게는 물이기도 하다.',
     hint: '차갑다',
     color: { fg: '#3a8fb0', bd: '#b6e0ee' },
@@ -524,7 +596,7 @@ G.WORDS = [
      불과 땅
      ------------------------------------------------------------------ */
   {
-    id: 'FIRE', kind: '자연', tags: ['hot'],
+    id: 'FIRE', group: '무생물', kind: '자연', tags: ['hot'],
     desc: '잘 타는 것에 5초 붙어 있으면 불이 옮는다. MEAT 를 굽는 길이기도 하다.',
     hint: '뜨겁고 위험하다',
     color: { fg: '#c2410c', bd: '#f0b18a' },
@@ -533,7 +605,7 @@ G.WORDS = [
     bonds: [{ with: '#burnable', range: 116, time: G.C.IGNITE_TIME, key: 'ignite' }]
   },
   {
-    id: 'COAL', kind: '재료', tags: [],
+    id: 'COAL', group: '무생물', kind: '재료', tags: [],
     desc: 'FIRE 곁에 두면 둘 다 크게 벌고 불도 세진다. 오래 두면 재가 된다.',
     hint: '까맣게 타고 남은 것',
     color: { fg: '#3f3b38', bd: '#b0aaa4' },
@@ -544,7 +616,7 @@ G.WORDS = [
      풀
      ------------------------------------------------------------------ */
   {
-    id: 'TREE', kind: '자연', tags: ['plant'],
+    id: 'TREE', group: '생물', kind: '자연', tags: ['plant'],
     desc: '아주 가끔 낱글자를 떨어뜨린다. 불에 타면 COAL 이 된다.',
     hint: '자란다',
     color: { fg: '#2f7a43', bd: '#a8d6b0' },
@@ -554,7 +626,7 @@ G.WORDS = [
     act: 'tree', actChance: 0.03
   },
   {
-    id: 'SEED', kind: '자연', tags: ['plant'],
+    id: 'SEED', group: '생물', kind: '자연', tags: ['plant'],
     desc: '물 곁에 두면 싹이 터서 벌이가 오른다.',
     hint: '심으면 자란다',
     color: { fg: '#5f7a34', bd: '#c6daa4' },
@@ -562,7 +634,7 @@ G.WORDS = [
     motion: null, flammable: true
   },
   {
-    id: 'BEE', kind: '동물', tags: ['animal'],
+    id: 'BEE', group: '생물', kind: '동물', tags: ['animal'],
     desc: 'TREE 곁에 눌러앉아 꿀을 모아 이따금 목돈을 안긴다.',
     hint: '윙윙거린다',
     color: { fg: '#8a6a12', bd: '#e6cf86' },
@@ -575,7 +647,7 @@ G.WORDS = [
      살림
      ------------------------------------------------------------------ */
   {
-    id: 'BOX', kind: '사물', tags: [],
+    id: 'BOX', group: '무생물', kind: '사물', tags: [],
     desc: '낱글자를 넣으면 자리가 비고, 넣은 글자만큼 값이 쌓인다. 상자는 스스로 벌지 않는다. 꺼내려면 KEY 를 올려 둔다.',
     hint: '무언가 담는 것',
     color: { fg: '#8d6a3f', bd: '#dcc49a' },
@@ -583,7 +655,7 @@ G.WORDS = [
     motion: null, heavy: true, flammable: true
   },
   {
-    id: 'KEY', kind: '사물', tags: ['metal'],
+    id: 'KEY', group: '무생물', kind: '사물', tags: ['metal'],
     desc: 'BOX 위에 올려 두면 쌓인 값을 꺼낸다. 열쇠만 부러지고 상자는 다시 쓸 수 있다.',
     hint: '무언가 여는 것',
     color: { fg: '#96762c', bd: '#ddcb97' },
@@ -591,7 +663,7 @@ G.WORDS = [
     motion: { min: 20, max: 36, dist: 64 }
   },
   {
-    id: 'MAGNET', kind: '사물', tags: ['metal'],
+    id: 'MAGNET', group: '무생물', kind: '사물', tags: ['metal'],
     desc: '쥐고 다닐 때만 흩어진 모음을 끌어당긴다.',
     hint: '끌어당긴다',
     color: { fg: '#9c3f4e', bd: '#e2a9b3' },
@@ -599,7 +671,7 @@ G.WORDS = [
     motion: { min: 34, max: 56, range: 40 }
   },
   {
-    id: 'GEAR', kind: '사물', tags: ['metal'],
+    id: 'GEAR', group: '무생물', kind: '사물', tags: ['metal'],
     desc: '혼자도 벌고, 다른 GEAR 와 맞물리면 벌이가 크게 오른다.',
     hint: '맞물려 돌아간다',
     color: { fg: '#5c5750', bd: '#cbc5bb' },
@@ -607,7 +679,7 @@ G.WORDS = [
     motion: null, heavy: true
   },
   {
-    id: 'FORGE', kind: '사물', tags: [],
+    id: 'FORGE', group: '무생물', kind: '사물', tags: [],
     desc: '보통 단어를 달구어 두들긴다. 성공하면 영영 더 벌고, 실패하면 사라진다.',
     hint: '쇠를 달구는 곳',
     color: { fg: '#7a4f9c', bd: '#cdb2e2' },
@@ -615,7 +687,7 @@ G.WORDS = [
     motion: null, heavy: true
   },
   {
-    id: 'HAMMER', kind: '사물', tags: ['metal'],
+    id: 'HAMMER', group: '무생물', kind: '사물', tags: ['metal'],
     desc: '보석 위로 끌어다 대면 값을 다시 매긴다. 한 번에 100w. 깎일 수도 오를 수도 있다. 한 번뿐이다.',
     hint: '두드린다',
     color: { fg: '#6b5344', bd: '#cfbba9' },
@@ -623,7 +695,7 @@ G.WORDS = [
     motion: null, heavy: true
   },
   {
-    id: 'CLOCK', kind: '사물', tags: ['metal'],
+    id: 'CLOCK', group: '무생물', kind: '사물', tags: ['metal'],
     desc: '세워 두면 다음 글자가 오는 간격이 짧아진다.',
     hint: '시간을 알린다',
     color: { fg: '#4d4b47', bd: '#cdc9c2' },
@@ -631,7 +703,7 @@ G.WORDS = [
     motion: null
   },
   {
-    id: 'HOUSE', kind: '사물', tags: ['building'],
+    id: 'HOUSE', group: '무생물', kind: '사물', tags: ['building'],
     desc: '글자를 둘 수 있는 자리가 3개 늘어난다.',
     hint: '사는 곳',
     color: { fg: '#8a5a3c', bd: '#dcbfa4' },
@@ -639,7 +711,7 @@ G.WORDS = [
     motion: null, heavy: true, flammable: true
   },
   {
-    id: 'ROCK', kind: '사물', tags: ['building'],
+    id: 'ROCK', group: '무생물', kind: '사물', tags: ['building'],
     desc: '움직이지 않고, 다른 것도 이 앞을 지나가지 못한다.',
     hint: '가로막는 것',
     color: { fg: '#6b6257', bd: '#cfc6b8' },
@@ -647,7 +719,7 @@ G.WORDS = [
     motion: null, heavy: true, solid: true
   },
   {
-    id: 'CRAFT', kind: '사물', tags: [],
+    id: 'CRAFT', group: '무생물', kind: '사물', tags: [],
     desc: '같은 글자 둘을 합쳐(AA) 넣으면 다른 글자 둘로 바꾼다. 넣은 글자는 다시 나오지 않는다.',
     hint: '만든다',
     color: { fg: '#6a4a2e', bd: '#d4b896' },
@@ -659,7 +731,7 @@ G.WORDS = [
      짐승
      ------------------------------------------------------------------ */
   {
-    id: 'CAT', kind: '동물', tags: ['animal'],
+    id: 'CAT', group: '생물', kind: '동물', tags: ['animal'],
     desc: 'BOX 에 들어앉아 값이 쌓이는 속도와 넣을 수 있는 글자 수를 올린다.',
     hint: '야옹',
     color: { fg: '#7c6a55', bd: '#d8cbb9' },
@@ -667,7 +739,7 @@ G.WORDS = [
     motion: { min: 5, max: 11, range: 118 }
   },
   {
-    id: 'DOG', kind: '동물', tags: ['animal'],
+    id: 'DOG', group: '생물', kind: '동물', tags: ['animal'],
     desc: '가끔 땅을 파서 돈을 — 어쩌다 낱글자를 — 물어 온다.',
     hint: '멍멍',
     color: { fg: '#8a6a3c', bd: '#dcc6a0' },
@@ -676,7 +748,7 @@ G.WORDS = [
     act: 'dog', actChance: 0.4
   },
   {
-    id: 'BIRD', kind: '동물', tags: ['animal'],
+    id: 'BIRD', group: '생물', kind: '동물', tags: ['animal'],
     desc: '아주 가끔 낱글자를 하나 물고 돌아온다.',
     hint: '난다',
     color: { fg: '#3c7f95', bd: '#a9d3de' },
@@ -685,7 +757,7 @@ G.WORDS = [
     act: 'bird', actChance: 0.03
   },
   {
-    id: 'FISH', kind: '동물', tags: ['animal'],
+    id: 'FISH', group: '생물', kind: '동물', tags: ['animal'],
     desc: '물 곁에서만 번다. 물이 없으면 한 푼도 못 번다.',
     hint: '헤엄친다',
     color: { fg: '#2b7f7a', bd: '#a5d8d4' },
@@ -693,7 +765,7 @@ G.WORDS = [
     motion: { min: 5, max: 10, range: 92 }
   },
   {
-    id: 'MOUSE', kind: '동물', tags: ['animal'],
+    id: 'MOUSE', group: '생물', kind: '동물', tags: ['animal'],
     desc: '바닥에 떨어진 힌트권·잔돈을 대신 주워 온다.',
     hint: '작고 빠르다',
     color: { fg: '#7a7269', bd: '#d6d0c7' },
@@ -705,7 +777,7 @@ G.WORDS = [
      먹을 것
      ------------------------------------------------------------------ */
   {
-    id: 'MEAT', kind: '재료', tags: [],
+    id: 'MEAT', group: '무생물', kind: '재료', tags: [],
     desc: 'FIRE 곁에서 익으면 벌이가 크게 오른다. 너무 오래 두면 탄다.',
     hint: '짐승이 좋아한다',
     color: { fg: '#98453f', bd: '#e4b3ae' },
@@ -718,7 +790,7 @@ G.WORDS = [
      보석
      ------------------------------------------------------------------ */
   {
-    id: 'GOLD', kind: '보석', tags: ['metal', 'gem'],
+    id: 'GOLD', group: '무생물', kind: '보석', tags: ['metal', 'gem'],
     desc: 'SHOP 에 올리면 목돈이 된다.',
     hint: '반짝이고 비싸다',
     color: { fg: '#a07a12', bd: '#e8cf80' },
@@ -726,7 +798,7 @@ G.WORDS = [
     motion: { min: 26, max: 48, range: 42 }
   },
   {
-    id: 'RUBY', kind: '보석', tags: ['gem'],
+    id: 'RUBY', group: '무생물', kind: '보석', tags: ['gem'],
     desc: 'SHOP 에 올리면 목돈이 된다.',
     hint: '붉게 빛난다',
     color: { fg: '#a3323f', bd: '#e8a8b0' },
@@ -734,7 +806,7 @@ G.WORDS = [
     motion: { min: 26, max: 48, range: 42 }
   },
   {
-    id: 'DIAMOND', kind: '보석', tags: ['gem'],
+    id: 'DIAMOND', group: '무생물', kind: '보석', tags: ['gem'],
     desc: 'SHOP 에 올리면 목돈이 된다. 글자가 길어 값이 크다.',
     hint: '가장 단단한 것',
     color: { fg: '#3f7f9a', bd: '#b4d9e6' },
@@ -742,7 +814,7 @@ G.WORDS = [
     motion: null, heavy: true
   },
   {
-    id: 'EMERALD', kind: '보석', tags: ['gem'],
+    id: 'EMERALD', group: '무생물', kind: '보석', tags: ['gem'],
     desc: 'SHOP 에 올리면 목돈이 된다. DIAMOND 와 값이 같다.',
     hint: '푸르게 빛난다',
     color: { fg: '#1f7a55', bd: '#a4d9c0' },
@@ -754,7 +826,7 @@ G.WORDS = [
      돈과 개념
      ------------------------------------------------------------------ */
   {
-    id: 'BANK', kind: '경제', tags: ['building'],
+    id: 'BANK', group: '무생물', kind: '경제', tags: ['building'],
     desc: '들어오는 돈 일부를 맡아 두었다가 이자를 얹어 내준다. ' +
       '원금은 더블클릭으로 당장 찾을 수 있다.',
     hint: '돈을 맡기는 곳',
@@ -763,7 +835,7 @@ G.WORDS = [
     motion: null, heavy: true
   },
   {
-    id: 'SHOP', kind: '경제', tags: ['building'],
+    id: 'SHOP', group: '무생물', kind: '경제', tags: ['building'],
     desc: '보석을 글자당 250w 에 사들인다. 가끔 잔돈을 바로 준다.',
     hint: '물건을 파는 곳',
     color: { fg: '#8a4a86', bd: '#dcb4da' },
@@ -773,7 +845,7 @@ G.WORDS = [
     act: 'change', actChance: 0.3
   },
   {
-    id: 'PEN', kind: '사물', tags: [],
+    id: 'PEN', group: '무생물', kind: '사물', tags: [],
     desc: '보드 밖으로 버리면 원하는 글자 하나를 고를 수 있다.',
     hint: '쓴다',
     color: { fg: '#3d5a80', bd: '#b7c9de' },
@@ -782,7 +854,7 @@ G.WORDS = [
     sellable: true
   },
   {
-    id: 'TIME', kind: '개념', tags: [],
+    id: 'TIME', group: '개념', kind: '개념', tags: [],
     desc: '팔면 글자 생성 간격이 영구히 짧아진다.',
     hint: '흘러간다',
     color: { fg: '#5c5a72', bd: '#c4c2d6' },
@@ -791,7 +863,7 @@ G.WORDS = [
     sellable: true
   },
   {
-    id: 'LUCK', kind: '개념', tags: [],
+    id: 'LUCK', group: '개념', kind: '개념', tags: [],
     desc: '가끔 곁의 단어 하나에 한동안 행운을 씌운다.',
     hint: '운이 좋다',
     color: { fg: '#3f8a6e', bd: '#a8dcc6' },
@@ -800,8 +872,8 @@ G.WORDS = [
     act: 'luck', actChance: 0.3
   },
   {
-    id: 'GHOST', kind: '개념', tags: [],
-    desc: '자리를 비운 동안 모이는 돈이 늘어난다. 보고 있으면 일하지 않는다.',
+    id: 'GHOST', group: '개념', kind: '개념', tags: [],
+    desc: '자리를 비운 동안 모이는 돈이 늘어난다. 보고 있는 동안에는 한 푼도 벌지 않는다.',
     hint: '통과한다',
     color: { fg: '#6d6f86', bd: '#cdcedd' },
     anim: 'float', fx: 'wisp',
@@ -1015,7 +1087,8 @@ G.DETAIL = (function () {
       boost(C.LUCKY_INCOME) + '.',
     GHOST: '자리 비운 몫이 한 마리마다 +' + Math.round(C.GHOST_OFFLINE * 100) +
       '%p (기본 ' + Math.round(C.OFFLINE_RATE * 100) + '%, 최대 ' +
-      Math.round((C.OFFLINE_RATE + C.GHOST_MAX * C.GHOST_OFFLINE) * 100) + '%).',
+      Math.round((C.OFFLINE_RATE + C.GHOST_MAX * C.GHOST_OFFLINE) * 100) + '%, ' +
+      Math.round(C.OFFLINE_CAP / 3600) + '시간까지). 켜 둔 동안의 제 벌이는 0.',
     HAMMER: '망치를 보석 위에 ' + C.HAMMER_HOLD + '초 대고 있으면 값이 ' +
       boost(C.HAMMER_MIN) + ' ~ ' + boost(C.HAMMER_MAX) +
       ' 로 다시 매겨진다 (−' + C.HAMMER_COST + 'w). 벌이와 SHOP 값 둘 다. 한 번뿐. 두드린 보석을 분해하면 글자 절반이 사라진다.',

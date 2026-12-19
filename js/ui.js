@@ -12,12 +12,42 @@ G.ui = (function () {
     elBoardCount, elCountNum, elCountMax, elStatsPop, elCodexShop, elTicketBuys,
     elCodex, elCodexTab, elCodexList, elCodexCount, elCodexTickets, elCodexFoot,
     elSkins, elSkinTab, elSkinsList, elSkinsCount,
-    elChip, elToasts, elPauseVeil, elIdleVeil, elPenVeil, elTutVeil, playEl, appEl;
+    elChip, elToasts, elPauseVeil, elIdleVeil, elPenVeil, elTutVeil, playEl, appEl,
+    elTip, elTipText;
 
   var penPicking = false;
   var tutStep = 0;
   var tutFromSettings = false;
   var tutOpen = false;
+
+  /* --- 화면 아래 한 줄 ---
+     설명문이 아니다. 조작법을 가르치려 들면 튜토리얼과 하는 일이 겹치고,
+     무엇보다 읽는 재미가 없다. 여기 적는 것은 만든 사람이 슬쩍 건네는 말이다 —
+     알아도 그만이고 몰라도 그만인, 그래서 눈에 띄면 반가운 것들.
+
+     능력 단어의 이름은 적지 않는다. 도감이 못 찾은 단어를 ??? 로 가려 두는데,
+     여기서 불러 버리면 그 가림이 무의미해진다 — 대신 "생각보다 쉬운 단어" 처럼
+     둘러서 말한다.
+
+     굵은 글씨는 쓰지 않는다. 강조할 대목이 있는 글이 아니라 흘려 읽는 글이다. */
+  var TIPS = [
+    '그거 아시나요? 글자 타이머는 최소 10초까지만 줄일 수 있습니다.',
+    '화면 양쪽 끝의 패널을 아직도 안 열어본건 아니죠?',
+    '능력이 있는 단어들은 생각보다 쉬운 단어들이랍니다.',
+    "재화 단위인 'w'는 'word'에서 따온 이름입니다.",
+    '혹시 이 게임으로 영어를 더 잘하게 되었나요? 감사합니다',
+    '사전에 들어 있는 단어는 65,014개입니다. 설마 다 만들어 보시려는 건 아니죠?',
+    '두 글자 단어는 일부러 뺐습니다. 그게 되면 다들 긴 단어를 안 만들더군요.',
+    '여덟 글자가 한계입니다. 아홉 글자는 다음 기회에.',
+    '같은 글자가 보드에 쌓여 있으면 그 글자는 조금 덜 나옵니다. 눈치채셨나요?',
+    '글자가 자꾸 돌아다니는 건 버그가 아닙니다. 살아 있어서 그렇습니다.',
+    'Q와 Z도 언젠가는 쓸 데가 있습니다. 아마도요.',
+    '한글 뜻이 없는 단어도 있습니다. 세상 모든 단어에 번역이 있는 건 아니라서요.',
+    '보드를 1분쯤 내버려두면 잠듭니다. 깨우는 건 어렵지 않습니다.',
+    '만든 단어의 뜻은 전부 적혀 있습니다. 한 번쯤 읽어 보셨나요?',
+    '보드가 비좁다고 느끼신다면, 그건 단어를 더 만들라는 뜻입니다.'
+  ];
+  var tipI = -1, tipAt = 0, tipFading = false;
 
   var lastMoneyShown = -1;
   var lastCountShown = -1, lastMaxShown = -1;
@@ -55,6 +85,8 @@ G.ui = (function () {
     elIdleVeil = document.getElementById('idleVeil');
     elPenVeil = document.getElementById('penVeil');
     elTutVeil = document.getElementById('tutVeil');
+    elTip = document.getElementById('tip');
+    elTipText = elTip ? elTip.querySelector('.tip-t') : null;
 
     window.addEventListener('keydown', onPenKey);
     buildPenKeys();
@@ -239,6 +271,42 @@ G.ui = (function () {
     renderCodexShop();
     if (popEnt) renderPayLine();
     if (chipEdge) updateChip();
+    tickTip();
+  }
+
+  /* ------------------------------------------------------------------
+     아래 한 줄 안내 — TIP_PERIOD 마다 다음 줄로 넘어간다.
+     프레임이 아니라 벽시계로 재므로 느린 기기에서도 같은 속도로 돈다.
+     덮개(일시정지·방치·튜토리얼·PEN)가 떠 있는 동안에는 물린다 —
+     둘 다 띄워 둘 이유가 없다.
+     ------------------------------------------------------------------ */
+  function setTip(i) {
+    tipI = i; tipFading = false; tipAt = Date.now();
+    elTipText.innerHTML = TIPS[i];
+    elTip.classList.add('show');
+  }
+
+  function tickTip() {
+    if (!elTip || !elTipText) return;
+
+    if (tutOpen || penPicking ||
+        !elPauseVeil.classList.contains('hidden') ||
+        !elIdleVeil.classList.contains('hidden')) {
+      elTip.classList.remove('show');
+      return;
+    }
+
+    if (tipI < 0) { setTip(0); return; }
+
+    var age = Date.now() - tipAt, hold = C.TIP_PERIOD * 1000;
+    if (!tipFading && age > hold) {
+      tipFading = true;
+      elTip.classList.remove('show');       // 먼저 흐려지고
+    } else if (tipFading && age > hold + 270) {
+      setTip((tipI + 1) % TIPS.length);     // 다 흐려진 뒤에 갈아 끼운다
+    } else if (!tipFading) {
+      elTip.classList.add('show');          // 덮개가 걷히면 도로 떠오른다
+    }
   }
 
   /** 생성 게이지가 확 줄었을 때 눈에 띄게 */
@@ -847,7 +915,35 @@ G.ui = (function () {
   function renderCodex() {
     if (!elCodexList) return;
     var found = 0, html = '';
-    G.WORDS.forEach(function (w) {
+
+    /* 묶음(생물·무생물·개념)마다 머리글을 하나 세우고 그 아래에 칸을 늘어놓는다.
+       한 줄로 서른일곱 칸이 이어지면 어디까지 훑었는지 알 수 없다.
+       머리글에는 그 묶음에서 몇 개를 찾았는지만 적는다 — 묶음 자체는 잠긴 칸에도
+       보이지만, 어느 단어가 어느 묶음인지는 그 칸 자리로 이미 드러나 있다. */
+    G.GROUPS.forEach(function (gname) {
+      var mates = G.WORDS.filter(function (w) { return w.group === gname; });
+      if (!mates.length) return;
+      var gotN = 0;
+      mates.forEach(function (w) {
+        if (G.TEST_UNLOCK_ALL || G.state.discovered[w.id]) gotN++;
+      });
+      /* 머리글과 그 아래 칸들을 한 덩어리로 감싼다 — 묶음 색을 여기 한 번만
+         걸어 두면 안쪽 칸들이 전부 물려받는다 */
+      var gc = (G.GROUP_COLOR || {})[gname] || {};
+      html += '<div class="cx-sec" style="--g:' + (gc.fg || 'var(--ink-3)') +
+        ';--g-soft:' + (gc.soft || 'rgba(44,42,39,.08)') +
+        ';--g-bg:' + (gc.bg || '#faf8f4') +
+        ';--g-line:' + (gc.line || 'rgba(44,42,39,.10)') +
+        ';--g-hov:' + (gc.hovBg || '#f2f0ec') +
+        ';--g-act:' + (gc.actBg || '#ebe8e2') + '">';
+      html += '<div class="cx-g">' +
+        '<span class="cx-gn">' + gname + '</span>' +
+        '<span class="cx-gc">' + gotN + ' / ' + mates.length + '</span></div>';
+
+      mates.forEach(function (w, wi) {
+      /* 아래 칸이 위 칸을 덮는다 — 맨 위 카드가 바닥에 깔리고 그 위로
+         차곡차곡 포개지는, 손에 쥔 카드를 펼쳐 놓은 모양 */
+      var z = wi + 1;
       var got = G.TEST_UNLOCK_ALL || !!G.state.discovered[w.id];
       if (got) found++;
       var hint = G.state.hints[w.id] || 0;
@@ -858,7 +954,7 @@ G.ui = (function () {
       var on = deep && !!cxDeep[w.id];
       html += '<div class="cx' + (got ? '' : ' locked') + (open ? ' askable' : '') +
         (deep ? ' deepable' : '') + (on ? ' deep' : '') +
-        (open || deep ? '" data-w="' + w.id : '') + '">';
+        (open || deep ? '" data-w="' + w.id : '') + '" style="z-index:' + z + '">';
       html += '<div class="dot" style="--c:' + (got ? w.color.fg : '') + '"></div>';
       html += '<div class="mid">';
       if (got) {
@@ -875,7 +971,9 @@ G.ui = (function () {
           mask += i < shown ? '<b>' + w.id[i] + '</b>' : '?';
         }
         html += '<div class="n">' + mask + '</div>';
-        html += '<div class="k">' + (hint >= 1 ? w.kind : w.id.length + ' 글자') + '</div>';
+        /* 갈래는 찾아야 보인다 — 묶음 머리글만으로도 이미 크게 좁혀 주고 있어서,
+           여기까지 1장에 내주면 힌트가 너무 싸진다 */
+        html += '<div class="k">' + w.id.length + ' 글자</div>';
         if (hint >= 2) html += '<div class="d">' + maskUnknown(w.hint) + '</div>';
       }
       html += '</div>';
@@ -889,6 +987,8 @@ G.ui = (function () {
         }
       }
       html += '</div>';
+      });
+      html += '</div>';          /* .cx-sec */
     });
     elCodexList.innerHTML = html;
     elCodexCount.textContent = found + ' / ' + G.WORDS.length;

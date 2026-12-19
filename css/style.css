@@ -348,24 +348,43 @@ button{
 /* 물을 뒤집어써 잠시 기가 죽은 FIRE */
 .ent.tamed .body{ filter:saturate(.35) brightness(.94); opacity:.72; }
 
-/* 머리 위 쪽지 — 조리 상태, 상자에 잠긴 값 */
+/* 머리 위 한 줄 — 금고에 맡긴 액수와 남은 시간.
+
+   한때 테두리와 그림자를 두른 알약이었다. 운영체제가 그려 주는 말풍선과 똑같이
+   생겨서, 종이결 위에 UI 조각 하나가 둥둥 떠 있는 꼴이었다 — 글자보다 뱃지가
+   더 무거웠다. 지금은 상자를 통째로 걷고 연필로 적어 둔 메모처럼 둔다.
+
+   상자가 없으니 바탕이 비쳐 읽기 어려울 수 있다. 그래서 테두리 대신 종이색
+   후광을 글자 둘레에 둘러 어디에 놓여도 읽히게 했다 (스킨마다 바탕이 다르다).
+   단어에 바짝 붙인 것은, 띄워 두면 그 단어 것이 아니라 떠다니는 쪽지로 보여서다. */
 .ent .badge{
-  position:absolute; left:50%; bottom:calc(100% + 4px);
+  position:absolute; left:50%; bottom:calc(100% - 2px);
   transform:translateX(-50%);
   white-space:nowrap; pointer-events:none;
-  padding:2px 7px; border-radius:9px;
-  font-size:10.5px; font-weight:700; letter-spacing:.02em;
-  color:#4a4640; background:rgba(255,253,247,.94);
-  border:1px solid rgba(120,112,100,.3);
-  box-shadow:0 2px 6px rgba(40,36,30,.12);
+  padding:0; border:0; background:none; box-shadow:none;
+  font-size:9.5px; font-weight:750; letter-spacing:.07em;
+  font-variant-numeric:tabular-nums;
+  color:#7b756b;
+  text-shadow:
+     1px 0 0 rgba(253,252,250,.95), -1px 0 0 rgba(253,252,250,.95),
+     0 1px 0 rgba(253,252,250,.95),  0 -1px 0 rgba(253,252,250,.95),
+     0 0 4px rgba(253,252,250,.9);
 }
-.ent .badge b{ color:#17150f; }
+.ent .badge b{ color:#3a362f; font-weight:800; }
 .ent .badge.warn{
-  color:#8a3c0c; border-color:rgba(210,110,50,.5);
-  background:rgba(255,246,235,.96);
+  color:#a8481a;
   animation:badgePulse .7s ease-in-out infinite;
 }
-.ent .badge.good{ color:#256b4a; border-color:rgba(70,150,110,.45); }
+.ent .badge.good{ color:#2f7d55; }
+/* 우주 스킨은 바탕이 어두워 종이색 후광이 거꾸로 먹는다 — 후광을 뒤집는다 */
+#play.skin-space .ent .badge{
+  color:#dfe4ef;
+  text-shadow:
+     1px 0 0 rgba(18,22,36,.9), -1px 0 0 rgba(18,22,36,.9),
+     0 1px 0 rgba(18,22,36,.9),  0 -1px 0 rgba(18,22,36,.9),
+     0 0 5px rgba(18,22,36,.85);
+}
+#play.skin-space .ent .badge b{ color:#fff; }
 @keyframes badgePulse{ 0%,100%{ opacity:1; } 50%{ opacity:.5; } }
 
 .ent.held .body{ opacity:.78; }
@@ -865,12 +884,62 @@ button{
 .sk.locked .sk-act{ background:var(--money); color:#fff; }
 .sk.locked.poor .sk-act{ background:#d9d5cd; color:#8e8a83; }
 
-.cx{
-  display:flex; align-items:flex-start; gap:10px;
-  padding:9px 8px; border-radius:9px;
+/* 묶음 머리글 — 생물 · 무생물 · 개념.
+   칸보다 작고 옅게 둔다. 목록을 끊어 주기만 하면 되는 것이지
+   읽으라고 세운 제목이 아니다. */
+/* 묶음은 색만 들고 있는 그릇이다 — 카드 모양은 칸(.cx) 하나하나가 쓴다.
+   떠오른 칸의 그림자가 잘리면 안 되므로 overflow 를 막지 않는다. */
+.cx-sec{ position:relative; margin-bottom:18px; }
+.cx-sec:last-child{ margin-bottom:4px; }
+.cx-g{
+  display:flex; align-items:baseline; justify-content:space-between;
+  margin:0 2px 7px; padding:0 2px 5px;
+  border-bottom:1px solid var(--g-soft);
 }
-.cx + .cx{ border-top:1px solid rgba(44,42,39,.05); }
-.cx:hover{ background:rgba(44,42,39,.03); }
+.cx-gn{
+  font-size:10.5px; font-weight:750; letter-spacing:.16em;
+  color:var(--g);
+}
+/* 앞의 작은 네모는 칸마다 붙은 dot 과 같은 모양 — 묶음도 같은 결로 읽히게 */
+.cx-gn::before{
+  content:''; display:inline-block;
+  width:6px; height:6px; margin-right:7px; border-radius:2px;
+  background:var(--g); opacity:.75; vertical-align:baseline;
+}
+.cx-gc{
+  font-size:10px; color:var(--g); opacity:.6;
+  font-variant-numeric:tabular-nums;
+}
+
+/* 칸 하나가 카드 한 장이다. 위 카드부터 바닥에 깔고 그 위로 차곡차곡 포갠다 —
+   손에 쥔 카드를 아래로 펼쳐 놓은 모양이다 (z-index 는 ui.js 에서 매긴다).
+
+   색은 전부 불투명이어야 한다. 반투명이면 테두리와 바탕 너머로 밑에 깔린 카드가
+   비쳐서 종이 한 장으로 보이지 않는다 — 그래서 패널색에 미리 섞은 값을 쓴다.
+
+   겹치는 만큼 아래쪽 여백을 더 준다. 그냥 물리면 가려지는 자리에 설명 글이
+   걸려서 글자가 잘려 보인다. */
+.cx{
+  position:relative;
+  display:flex; align-items:flex-start; gap:10px;
+  padding:9px 10px 20px; border-radius:9px;
+  background:var(--g-bg);
+  border:1px solid var(--g-line);
+  margin-bottom:-11px;
+  /* 포갠 카드는 윗장에 그늘을 드리운다 — 그림자를 위로 드리운다 */
+  box-shadow:0 -2px 7px rgba(40,36,30,.07);
+  transition:transform .16s cubic-bezier(.2,.8,.25,1),
+             box-shadow .16s ease,
+             background-color .16s ease;
+}
+.cx:last-child{ margin-bottom:0; }
+/* 손을 올리면 그 한 장만 떠올라 앞으로 나온다 */
+.cx:hover{
+  transform:translateY(-3px);
+  background:var(--g-hov);
+  box-shadow:0 -3px 10px rgba(40,36,30,.06), 0 8px 18px rgba(40,36,30,.13);
+  z-index:40 !important;
+}
 .cx .dot{
   width:9px; height:9px; border-radius:3px; margin-top:5px; flex:none;
   background:var(--c,#d6d2ca); border:1px solid rgba(0,0,0,.08);
@@ -888,8 +957,10 @@ button{
    값은 줄 오른쪽 끝에 하나만 세워 둔다 — 오른쪽 끝을 따라 눈으로 훑으면
    어디가 몇 장인지 한 번에 들어온다. */
 .cx.askable{ cursor:pointer; }
-.cx.askable:hover{ background:rgba(60,110,90,.07); }
-.cx.askable:active{ background:rgba(60,110,90,.12); }
+/* 여기서 바탕을 다시 칠하면 안 된다 — .cx:hover 뒤에 오는 규칙이라 그것을 덮어
+   쓰는데, 반투명을 쓰면 겹쳐 깔린 아래 카드가 비쳐 보인다.
+   누를 수 있다는 표시는 커서와 오른쪽 끝 장수 알약이 이미 하고 있다. */
+.cx.askable:active{ background:var(--g-act); }
 
 /* 찾은 칸을 누르면 수치까지 적힌 설명으로 바뀐다.
    따로 버튼을 달지 않는다 — 칸 전체가 이미 누를 수 있는 것이고,
@@ -904,7 +975,12 @@ button{
 .cx.deepable:hover .k::after{ opacity:1; }
 /* 손가락으로 보는 화면에는 마우스를 올려 둘 수가 없다 — 거기서는 늘 보이게 둔다 */
 @media (hover:none){ .cx.deepable .k::after{ opacity:.7; } }
-.cx.deep{ background:rgba(44,42,39,.045); box-shadow:inset 2px 0 0 var(--money); }
+/* 펼친 칸도 불투명으로 — 그림자는 카드의 것(위로 드리움)을 함께 들고 있어야
+   혼자만 평평해 보이지 않는다 */
+.cx.deep{
+  background:var(--g-hov);
+  box-shadow:inset 2px 0 0 var(--money), 0 -2px 7px rgba(40,36,30,.07);
+}
 .cx.deep .k::after{ content:'설명으로 돌아가려면 클릭'; opacity:1; }
 .cx.deep .d{ color:var(--ink); }
 .cx .ask{
@@ -1177,21 +1253,23 @@ button{
 
 /* 방치 — 일시정지보다 옅게 덮는다. 클릭은 그대로 통과시켜 아무 데나 눌러 깨울 수 있게.
    자식(h1 등)도 막아야 한다 — 부모만 none 이면 글자가 클릭을 가로챈다. */
+/* 잠든 보드 — 흐려지는 것 하나로만 알린다.
+   덮는 색은 거의 걷어내고(.14) 블러만 세운다. 글자가 읽히지 않을 만큼만
+   흐리고 보드의 생김새는 남겨 두어서, 멈춘 것이지 꺼진 것이 아니라는 게
+   보이게 한다. 깨어날 때 블러가 풀리는 것도 같은 시간을 두고 부드럽게. */
 #idleVeil{
   position:absolute; inset:0; z-index:78;
-  background:rgba(246,244,240,.62);
-  backdrop-filter:blur(1.5px);
-  display:flex; align-items:center; justify-content:center;
+  background:rgba(246,244,240,.14);
+  backdrop-filter:blur(5px) saturate(.88);
+  -webkit-backdrop-filter:blur(5px) saturate(.88);
   pointer-events:none;
-  animation:popIn .5s ease-out;
+  animation:idleBlurIn .7s ease-out both;
 }
-#idleVeil *{ pointer-events:none; }
-#idleVeil h1{
-  margin:0 0 14px; font-size:22px; font-weight:750;
-  letter-spacing:.3em; color:var(--ink-3);
-  animation:breathe 3.4s ease-in-out infinite;
+@keyframes idleBlurIn{
+  from{ background:rgba(246,244,240,0);
+        backdrop-filter:blur(0) saturate(1);
+        -webkit-backdrop-filter:blur(0) saturate(1); }
 }
-#idleVeil .tiny{ margin:3px 0; color:var(--ink-3); }
 
 /* PEN — 원하는 글자 고르기 */
 #penVeil{
@@ -1237,13 +1315,35 @@ button{
   font-size:13px; font-weight:650; cursor:pointer;
 }
 #penVeil .pen-cancel:hover{ background:rgba(255,255,255,.85); }
-@keyframes breathe{
-  0%,100%{ opacity:.45; }
-  50%{ opacity:.95; }
+
+/* --- 화면 아래 가운데 한 줄 안내 ---
+   보드 위의 것들과 다투지 않게 가장 조용한 잉크로, 가장 아래에 깐다.
+   토스트와 같은 자리라 토스트 쪽을 한 단 위로 올려 두었다. */
+#tip{
+  position:absolute; z-index:60; left:50%; bottom:9px;
+  transform:translateX(-50%);
+  max-width:min(560px, calc(100vw - 48px));
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  pointer-events:none;
+  font-size:11.5px; line-height:1.5; letter-spacing:.01em;
+  color:var(--ink-3);
+  opacity:0; transition:opacity .25s ease;
 }
+#tip.show{ opacity:1; }
+#tip.hidden{ display:none; }
+#tip .tip-i{
+  flex:none; width:12px; height:12px; opacity:.7;
+  transform:translateY(-.5px);
+}
+#tip .tip-k{
+  flex:none; font-size:9.5px; font-weight:750; letter-spacing:.14em;
+  color:var(--ink-3); opacity:.8;
+}
+/* 본문은 강조하지 않는다 — 흘려 읽는 글이라 굵은 글씨가 끼면 오히려 걸린다 */
+#tip .tip-t{ font-weight:500; }
 
 #toasts{
-  position:absolute; z-index:70; left:50%; bottom:26px;
+  position:absolute; z-index:70; left:50%; bottom:40px;
   transform:translateX(-50%);
   display:flex; flex-direction:column-reverse; align-items:center; gap:6px;
   pointer-events:none;

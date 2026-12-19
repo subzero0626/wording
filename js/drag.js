@@ -110,6 +110,7 @@ G.drag = (function () {
     offX = e.x - p.x;
     offY = e.y - p.y;
     rawX = e.x; rawY = e.y;
+    tgtX = e.x; tgtY = e.y;      // 무거운 것이 엉뚱한 데서 따라오지 않게
 
     e.dragging = true;
     e.jump = null;
@@ -123,6 +124,9 @@ G.drag = (function () {
     }
     G.ui.closePopovers();
   }
+
+  /* 무거운 것을 끌 때 따라갈 목표 자리 */
+  var tgtX = 0, tgtY = 0;
 
   function onMove(ev) {
     if (!cur) return;
@@ -155,6 +159,7 @@ G.drag = (function () {
       var k = pull / outDist;
       cur.x = inside.x + outX * k;
       cur.y = inside.y + outY * k;
+      tgtX = cur.x; tgtY = cur.y;
       clearSnap();
       cur.render();
       noteFlickSample();
@@ -168,11 +173,37 @@ G.drag = (function () {
       tx = U.lerp(rawX, snap.x, C.SNAP_PULL);
       ty = U.lerp(rawY, snap.y, C.SNAP_PULL);
     }
+    /* 손을 따라오되 한 박자 늦는다. 목표만 적어 두고 실제로 옮기는 것은 tick
+       에서 — 손을 멈춰도 남은 거리를 마저 따라와 멎는다.
+       붙일 자리·장치 판정은 그대로 포인터 자리(rawX/rawY)로 하므로,
+       늦게 따라온다고 해서 판정까지 늦어지지는 않는다 */
     var c = G.board.clampPoint(tx, ty, cur);
-    cur.x = c.x; cur.y = c.y;
+    tgtX = c.x; tgtY = c.y;
     cur.render();
     if (dev) paintDevice(); else paintSnap();
     noteFlickSample();
+  }
+
+  /** 얼마나 빨리 손을 따라오는가. 벽(ROCK)만 유독 느리다 */
+  function dragLag(e) {
+    return (e && e.def && e.def.solid) ? C.HEAVY_DRAG_LAG : C.DRAG_LAG;
+  }
+
+  /**
+   * 벽을 뚫고 지나가지 못하게 하면서 옮긴다.
+   * 막힌 쪽으로는 안 가고 열린 축으로만 미끄러진다 — 아예 멎어 버리면 벽을
+   * 따라 돌아가는 길이 없어 손이 묶인 것처럼 느껴진다.
+   * (벽에 이미 걸쳐 서 있는 것은 board.blocked 가 그 벽을 무시해 준다)
+   */
+  function moveBlocked(nx, ny) {
+    var ox = cur.x, oy = cur.y;
+    if (!G.board.blocked(ox, oy, nx, ny, cur)) {
+      cur.x = nx; cur.y = ny;
+      return;
+    }
+    if (!G.board.blocked(ox, oy, nx, oy, cur)) { cur.x = nx; return; }   // 가로만
+    if (!G.board.blocked(ox, oy, ox, ny, cur)) { cur.y = ny; return; }   // 세로만
+    /* 두 축 다 막혔다 — 이번 프레임은 제자리 */
   }
 
   function noteFlickSample() {
@@ -429,6 +460,11 @@ G.drag = (function () {
   /** 드래그가 이어지는 동안 매 프레임 — 단어에 붙이거나 장치에 넣으려면 시간이 걸린다 */
   function tick(dt) {
     if (!cur) return;
+    var k = Math.min(1, dt * dragLag(cur));
+    if (Math.abs(tgtX - cur.x) > .05 || Math.abs(tgtY - cur.y) > .05) {
+      moveBlocked(U.lerp(cur.x, tgtX, k), U.lerp(cur.y, tgtY, k));
+      cur.render();
+    }
     /* 손을 가만히 둬도 장치 판정을 유지·갱신한다 */
     var wasDev = !!dev;
     if (!outside) updateDevice();

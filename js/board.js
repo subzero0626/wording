@@ -417,11 +417,13 @@ G.board = (function () {
   function pushBox(e, other) {
     var mul = (e.type === 'word' && other.type === 'word' &&
       e.text === 'MAGNET' && other.text === 'MAGNET') ? C.MAGNET_PUSH : 1;
-    var shrink = (isSolid(e) || isSolid(other)) ? 0 : C.PUSH_SHRINK;
+    var solid = isSolid(e) || isSolid(other);
+    var sx = solid ? 0 : C.PUSH_SHRINK_X;
+    var sy = solid ? 0 : C.PUSH_SHRINK_Y;
     return {
       x: e.x, y: e.y,
-      w: Math.max(8, e.w * mul - shrink),
-      h: Math.max(8, e.h * mul - shrink)
+      w: Math.max(8, e.w * mul - sx),
+      h: Math.max(8, e.h * mul - sy)
     };
   }
 
@@ -464,11 +466,55 @@ G.board = (function () {
     for (var i = 0; i < ents.length; i++) {
       var w = ents[i];
       if (w === ent || !isSolid(w)) continue;
-      var bw = w.w / 2 + hw - C.PUSH_SHRINK, bh = w.h / 2 + hh - C.PUSH_SHRINK;
+      var bw = w.w / 2 + hw - C.PUSH_SHRINK_X, bh = w.h / 2 + hh - C.PUSH_SHRINK_Y;
       if (segBox(x0, y0, x0, y0, w.x, w.y, bw, bh)) continue;   // 이미 걸쳐 있다
       if (segBox(x0, y0, x1, y1, w.x, w.y, bw, bh)) return true;
     }
     return false;
+  }
+
+  /**
+   * 한 쪽을 밀어 본다. 벽에 걸려 못 움직였으면 되돌아오는 거리가 0 에 가깝다.
+   * @return 실제로 움직인 거리
+   */
+  function shove(e, dx, dy) {
+    var ox = e.x, oy = e.y;
+    var p = clampPoint(e.x + dx, e.y + dy, e);
+    e.x = p.x; e.y = p.y;
+    return Math.abs(e.x - ox) + Math.abs(e.y - oy);
+  }
+
+  /** 한 축으로 겹침을 민다. 벽에 먹혀 거의 못 움직였으면 false */
+  function pushAxis(a, b, px, py, k, aFixed, bFixed) {
+    var want = (Math.abs(px) + Math.abs(py)) * k;
+    if (want < 0.01) return true;
+    var got;
+    if (aFixed) got = shove(b, px * k, py * k);
+    else if (bFixed) got = shove(a, -px * k, -py * k);
+    else got = shove(a, -px * .5 * k, -py * .5 * k) + shove(b, px * .5 * k, py * .5 * k);
+    return got > want * .35;
+  }
+
+  /**
+   * 구석에 몰려 어느 축으로도 비켜설 수 없을 때 서로 튕겨 낸다.
+   * 밀어내기는 벽이 도로 밀어 버리면 아무 일도 못 하지만, 속도를 주면
+   * 관성 이동(entity.step)이 구석 밖으로 데리고 나간다.
+   * 이미 빠르게 움직이는 중이면 또 밀지 않는다 — 매 프레임 더하면 튀어 나간다.
+   */
+  function bounceApart(a, b, aFixed, bFixed) {
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (d < 0.5) {            // 완전히 포개졌으면 아무 쪽으로나 갈라 놓는다
+      var ang = Math.random() * Math.PI * 2;
+      dx = Math.cos(ang); dy = Math.sin(ang); d = 1;
+    }
+    var sp = C.CORNER_BOUNCE;
+    if (!aFixed && Math.abs(a.vx) + Math.abs(a.vy) < sp) {
+      a.vx -= dx / d * sp; a.vy -= dy / d * sp;
+    }
+    if (!bFixed && Math.abs(b.vx) + Math.abs(b.vy) < sp) {
+      b.vx += dx / d * sp; b.vy += dy / d * sp;
+    }
   }
 
   function separate(dt) {
@@ -482,10 +528,15 @@ G.board = (function () {
         if (noPush(a, b)) continue;
         ov = U.overlap(pushBox(a, b), pushBox(b, a));
         if (!ov) continue;
+        /* 맞닿아 있을 뿐이면 그냥 둔다. 이 걸러내기가 없으면 파고든 양이
+           0 에 가까운 쌍에서도 "밀어도 안 움직인다" 로 읽혀 매 프레임 튕겨
+           내고, 가만히 있던 글자가 난데없이 날아간다 */
+        var pen = Math.min(ov.ox, ov.oy);
+        if (pen < 1) continue;
 
-        var pushX = 0, pushY = 0;
-        if (ov.ox < ov.oy) pushX = (ov.dx >= 0 ? 1 : -1) * ov.ox;
-        else pushY = (ov.dy >= 0 ? 1 : -1) * ov.oy;
+        var pX = (ov.dx >= 0 ? 1 : -1) * ov.ox;
+        var pY = (ov.dy >= 0 ? 1 : -1) * ov.oy;
+        var xFirst = ov.ox < ov.oy;
 
         var aFixed = a.dragging || (a.def && a.def.heavy) || a.jump;
         var bFixed = b.dragging || (b.def && b.def.heavy) || b.jump;
@@ -496,22 +547,25 @@ G.board = (function () {
              있는 것은 막는다 (아주 천천히 서로 비켜난다) */
           if (a.dragging || b.dragging || a.jump || b.jump) continue;
           var kk = Math.min(1, dt * 1.6);
-          a.x -= pushX * .5 * kk; a.y -= pushY * .5 * kk;
-          b.x += pushX * .5 * kk; b.y += pushY * .5 * kk;
-          var qa = clampPoint(a.x, a.y, a); a.x = qa.x; a.y = qa.y;
-          var qb = clampPoint(b.x, b.y, b); b.x = qb.x; b.y = qb.y;
+          shove(a, -pX * .5 * kk, -pY * .5 * kk);
+          shove(b,  pX * .5 * kk,  pY * .5 * kk);
           continue;
         }
-        if (aFixed) {
-          b.x += pushX * k; b.y += pushY * k;
-        } else if (bFixed) {
-          a.x -= pushX * k; a.y -= pushY * k;
-        } else {
-          a.x -= pushX * .5 * k; a.y -= pushY * .5 * k;
-          b.x += pushX * .5 * k; b.y += pushY * .5 * k;
+
+        /* 겹친 양이 적은 축으로 먼저 민다. 구석에서는 그 축이 벽을 향해 있어
+           벽이 도로 밀어내므로 아무리 밀어도 안 풀린다 — 그때는 남은 축으로,
+           그것마저 막혔으면 서로 튕겨 낸다. 예전에는 이 경우를 보지 않아서
+           구석에 몰린 둘이 영영 겹친 채로 서 있었다. */
+        var ok = xFirst
+          ? pushAxis(a, b, pX, 0, k, aFixed, bFixed)
+          : pushAxis(a, b, 0, pY, k, aFixed, bFixed);
+        if (!ok) {
+          ok = xFirst
+            ? pushAxis(a, b, 0, pY, k, aFixed, bFixed)
+            : pushAxis(a, b, pX, 0, k, aFixed, bFixed);
         }
-        var pa = clampPoint(a.x, a.y, a); a.x = pa.x; a.y = pa.y;
-        var pb = clampPoint(b.x, b.y, b); b.x = pb.x; b.y = pb.y;
+        /* 튕겨 내는 것은 정말로 깊이 박혀 있고 어느 쪽으로도 못 빠질 때뿐이다 */
+        if (!ok && pen > 3) bounceApart(a, b, aFixed, bFixed);
       }
     }
   }
