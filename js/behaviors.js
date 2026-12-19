@@ -365,6 +365,7 @@ G.behaviors = (function () {
     G.state.money += gain;
     G.state.totalEarned += gain;
     e.data.lastPip = pip;
+    e.data.paid = gain;           // 솟는 것은 다 구른 뒤에 (FIELDS.DICE)
     e.data.spin = 0.7;            // 보드 위에서 이만큼 구른다
     e.data.spinT = 0;
     e.data.hold = 0;
@@ -372,8 +373,6 @@ G.behaviors = (function () {
     var ang = Math.random() * Math.PI * 2;
     var rad = Math.max(e.w, e.h) * 0.5 + U.rand(9, 19);
     e.setDie(pip, 'rolling', { x: Math.cos(ang) * rad, y: Math.sin(ang) * rad * 0.8 });
-    G.ui.floatMoney(e.x, e.y - 6, gain);
-    G.fx.burst(e.x, e.y, '150,120,170', 14, 70);
     return { pip: pip, gain: gain };
   };
 
@@ -1020,6 +1019,15 @@ G.behaviors = (function () {
           e.data.spin = 0;
           e.setDie(e.data.lastPip || 1, '');     // 멎은 눈금을 잠깐 보여 준다
           e.data.hold = 1.1;
+          /* 돈은 다 구르고 멎은 뒤에 솟는다. 굴리는 순간에 띄우면 눈금이
+             아직 돌아가는 중에 액수가 먼저 떠서, 무엇이 나와서 받은 것인지
+             이어지지 않는다 */
+          var paid = e.data.paid || 0;
+          e.data.paid = 0;
+          if (paid > 0) {
+            G.ui.floatMoney(e.x, e.y - 6, paid);
+            G.fx.burst(e.x, e.y, '150,120,170', 14, 70);
+          }
         }
         return;
       }
