@@ -368,7 +368,6 @@ G.behaviors = (function () {
     e.data.spin = 0.7;            // 보드 위에서 이만큼 구른다
     e.data.spinT = 0;
     e.data.hold = 0;
-    e.setBadge('');
     /* 글자 둘레 아무 데나 — 굴릴 때마다 다른 자리에서 튀어나온다 */
     var ang = Math.random() * Math.PI * 2;
     var rad = Math.max(e.w, e.h) * 0.5 + U.rand(9, 19);
@@ -1032,11 +1031,7 @@ G.behaviors = (function () {
         if (e.data.hold <= 0) { e.data.hold = 0; e.setDie(null); }
       }
 
-      if (e.data.ready) {
-        e.setBadge('굴릴 차례', 'good');
-        return;
-      }
-      e.setBadge('');
+      if (e.data.ready) return;
       e.data.rollT = (e.data.rollT || 0) + dt;
       if (e.data.rollT >= C.PAY_PERIOD) {
         e.data.rollT = 0;
@@ -1230,10 +1225,9 @@ G.behaviors = (function () {
     var rate = G.bankRate(banks.length);
     G.state.vaultT = (G.state.vaultT || 0) + dt;
 
-    var left = Math.max(0, C.BANK_PERIOD - G.state.vaultT);
-    var tag = Math.round(v) + 'w · ' + Math.ceil(left / 60) + '분';
-    var full = v >= G.vaultMax(banks.length);
-    for (i = 0; i < banks.length; i++) banks[i].setBadge(tag, full ? 'good' : null);
+    /* 맡긴 돈과 남은 시간은 머리 위에 적지 않는다 — 글자보다 그 쪽지가 더
+       무거웠고, 보드에서 제일 잘 버는 자리가 시한폭탄처럼 읽혔다.
+       더블클릭해서 연 창 안에 적는다 (ui.renderPayLine) */
 
     if (G.state.vaultT < C.BANK_PERIOD) return;
     G.state.vaultT = 0;

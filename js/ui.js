@@ -641,6 +641,31 @@ G.ui = (function () {
     /* 주사위는 버튼에 남은 시간이 적혀 있어 매 프레임 고쳐 써야 한다 */
     if (popEnt.text === 'DICE') syncDiceBtn(popEnt);
 
+    /* 그 단어만의 사정 — 금고에 맡긴 돈과 만기까지 남은 시간.
+       한때 글자 머리 위에 쪽지로 띄웠는데, 글자보다 쪽지가 더 무거웠고
+       보드에서 제일 잘 버는 자리가 시한폭탄처럼 읽혔다. 창 안으로 들였다 */
+    var note = elWordPop.querySelector('.wp-note');
+    if (note) {
+      var txt = '';
+      if (popEnt.text === 'BANK') {
+        /* 은행 수에 따라 이자와 금고 크기가 달라진다 (불타는 것은 세지 않는다) */
+        var all = G.board.all(), banks = 0;
+        for (var bi = 0; bi < all.length; bi++) {
+          if (all[bi].type === 'word' && all[bi].text === 'BANK' && !all[bi].burning) banks++;
+        }
+        var vault = Math.round(G.state.vault || 0);
+        var cap = G.vaultMax(banks);
+        var left = Math.max(0, C.BANK_PERIOD - (G.state.vaultT || 0));
+        var mm = Math.floor(left / 60), ss = Math.round(left % 60);
+        txt = '금고 <b>' + U.money(vault) + '</b> / ' + U.money(cap) +
+          ' · 이자 ' + Math.round(G.bankRate(banks) * 100) + '%' +
+          ' · 만기까지 <b>' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</b>';
+        if (vault >= cap) txt += ' · 다 찼다';
+      }
+      note.innerHTML = txt;
+      note.classList.toggle('hidden', !txt);
+    }
+
     /* BOX 는 기본 벌이가 없다 — 넣은 글자 수와 쌓인 돈만 */
     if (popEnt.text === 'BOX') {
       var n = ((popEnt.data && popEnt.data.kept) || '').length;
