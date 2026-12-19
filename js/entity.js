@@ -225,6 +225,22 @@ var G = window.G || (window.G = {});
   };
 
   /**
+   * 왕관을 씌우거나 벗긴다. 강화 별과 같은 방식으로 글자 위에 얹는다 —
+   * 숫자로 "+15%" 라 적지 않고 왕관 하나로만 알린다.
+   */
+  Entity.prototype.setCrown = function (on) {
+    if (!this.el) return;
+    if (!on) {
+      if (this.crownEl) { this.el.removeChild(this.crownEl); this.crownEl = null; }
+      return;
+    }
+    if (this.crownEl) return;
+    this.crownEl = document.createElement('div');
+    this.crownEl.className = 'crown';
+    this.el.appendChild(this.crownEl);
+  };
+
+  /**
    * 벌이 주기를 얼마나 당겨 받고 있는가 (1 이면 제 속도).
    * 한 번에 얼마를 버느냐(income)와 일부러 갈라 둔 값이다 —
    * MOON 은 앞을, SUN 은 뒤를 맡는다.

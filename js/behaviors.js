@@ -318,6 +318,52 @@ G.behaviors = (function () {
    * @param mul  payRate 배수 (1 이면 20초치)
    * @param flat 보드가 작을 때를 위한 최소분
    */
+  /**
+   * 왕관을 씌운다. 다른 장 효과(SUN·MOON·LUCK·COAL…)가 전부 칠해진 뒤에
+   * 불러야 "지금 가장 잘 버는" 이 실제 벌이와 맞는다 — 필드 차례 중에 재면
+   * 목록에서 앞에 선 단어가 유리해진다.
+   *
+   * 왕관 자신과 한 푼도 못 버는 것(물 없는 FISH, 유령)은 후보에서 뺀다.
+   * 여럿 세워도 한 번만 걸린다 (같은 종류끼리 겹치지 않는 규칙).
+   */
+  function applyCrowns(list) {
+    var i, e, crowns = 0, best = null, bestRate = 0;
+    for (i = 0; i < list.length; i++) {
+      e = list[i];
+      if (e.type !== 'word' || e.burning) continue;
+      if (e.text === 'CROWN') { crowns++; continue; }
+      var r = e.rate();
+      if (r > bestRate) { bestRate = r; best = e; }
+    }
+    /* 왕관이 없거나 씌울 데가 없으면 전부 벗긴다 */
+    if (!crowns || !best || bestRate <= 0) best = null;
+    for (i = 0; i < list.length; i++) {
+      e = list[i];
+      if (e.type !== 'word') continue;
+      e.setCrown(e === best);
+    }
+    if (best) best.incomeMul *= C.CROWN_INCOME;
+  }
+
+  /**
+   * 주사위를 굴린다. 차례가 돌아와 있을 때만 구른다.
+   * @return 받은 액수 (못 굴렸으면 0)
+   */
+  G.rollDice = function (e) {
+    if (!e || e.type !== 'word' || e.text !== 'DICE' || e.burning) return 0;
+    if (!e.data.ready) return 0;
+    e.data.ready = 0;
+    e.data.rollT = 0;
+    var pip = 1 + Math.floor(Math.random() * C.DICE_FACES);
+    var gain = pip * C.DICE_PAY;
+    G.state.money += gain;
+    G.state.totalEarned += gain;
+    e.setBadge(String(pip));
+    G.ui.floatMoney(e.x, e.y - 6, gain);
+    G.fx.burst(e.x, e.y, '150,120,170', 14, 70);
+    return gain;
+  };
+
   function reward(mul, flat) {
     return Math.max(1, Math.round(flat + G.board.payRate() * mul));
   }
@@ -939,6 +985,31 @@ G.behaviors = (function () {
      * 지금은 보드 한 칸을 통째로 내주는 셈이라, 자리를 비우는 사람만 세운다.
      * (물이 없는 FISH 와 같은 방식 — incomeMul 을 0 으로 끊는다)
      */
+    /**
+     * 주사위: 제 벌이는 없다. PAY_PERIOD 마다 굴릴 차례가 한 번 돌아오고,
+     * 플레이어가 눌러 굴려야 그 몫이 들어온다 (G.rollDice).
+     * 차례는 쌓이지 않는다 — 쌓이면 한참 있다 와서 몰아 굴리는 것이 되어,
+     * 계속 들여다보게 만든다는 이 단어의 전부가 사라진다.
+     */
+    DICE: function (e, dt) {
+      e.incomeMul = 0;
+      if (e.data.ready) {
+        e.setBadge('굴리기', 'good');
+        return;
+      }
+      e.data.rollT = (e.data.rollT || 0) + dt;
+      if (e.data.rollT >= C.PAY_PERIOD) {
+        e.data.rollT = 0;
+        e.data.ready = 1;
+      } else {
+        e.setBadge('');
+      }
+    },
+
+    /* 왕관은 스스로 아무 일도 하지 않는다 — 누구에게 씌울지는 모든 장 효과가
+       끝난 뒤에 정해야 하므로 applyCrowns 에서 따로 본다 */
+    CROWN: function (e, dt) { },
+
     GHOST: function (e, dt) {
       e.incomeMul = 0;
       if (Math.random() < dt * 1.1) {
@@ -1226,6 +1297,8 @@ G.behaviors = (function () {
       var f = FIELDS[e.text];
       if (f) f(e, dt);
     }
+
+    applyCrowns(list);
 
     /* 2. 접촉(위치+시간) 상호작용 */
     for (i = 0; i < list.length; i++) {

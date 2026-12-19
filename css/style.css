@@ -389,6 +389,21 @@ button{
 
 .ent.held .body{ opacity:.78; }
 
+/* 왕관 — 지금 가장 잘 버는 단어의 머리에 얹힌다.
+   강화 별과 같은 자리를 다투지 않게 오른쪽 위에 둔다.
+   숫자로 "+15%" 라 적지 않는다 — 왕관이 올라간 것만으로 충분하다. */
+.ent .crown{
+  position:absolute; right:1px; top:-7px;
+  width:15px; height:11px; pointer-events:none;
+  background:linear-gradient(170deg, #f6dc92, #c99a2e);
+  clip-path:polygon(0 100%, 0 22%, 25% 52%, 50% 0, 75% 52%, 100% 22%, 100% 100%);
+  filter:drop-shadow(0 1px 1px rgba(80,58,10,.4));
+  animation:crownIn .32s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes crownIn{
+  from{ transform:translateY(5px) scale(.6); opacity:0; }
+}
+
 /* 강화 별 — 글자 왼쪽 위 모서리에 비스듬히 붙는다.
    숫자로 "3강" 이라 적으면 보드가 계산표가 되므로 별의 개수로만 알린다 */
 .ent .stars{
