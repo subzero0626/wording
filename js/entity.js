@@ -235,14 +235,18 @@ var G = window.G || (window.G = {});
   };
 
   /**
-   * 글자 머리 위의 작은 주사위.
-   * @param pip   보여 줄 눈금 (0 이면 빈 면)
-   * @param state 'ready' 면 또렷하게 · 'rolling' 이면 흔들린다
+   * 구르는 동안만 띄우는 작은 주사위. 자리는 글자 둘레 아무 데나 —
+   * 늘 같은 자리에 붙어 있으면 장식이 되고, 굴릴 때마다 다른 데서 튀어나와야
+   * 그때그때 굴렸다는 것이 보인다.
+   * @param pip   보여 줄 눈금 (null 이면 치운다)
+   * @param state 'rolling' 이면 흔들린다
+   * @param off   {x,y} 글자 중심에서의 어긋남(px)
    */
-  Entity.prototype.setDie = function (pip, state) {
+  Entity.prototype.setDie = function (pip, state, off) {
     if (!this.el) return;
     if (pip == null) {
       if (this.dieEl) { this.el.removeChild(this.dieEl); this.dieEl = null; }
+      this.dieShown = -1;
       return;
     }
     if (!this.dieEl) {
@@ -250,6 +254,11 @@ var G = window.G || (window.G = {});
       this.dieEl.className = 'die';
       this.dieEl.innerHTML = new Array(10).join('<i></i>');
       this.el.appendChild(this.dieEl);
+      this.dieShown = -1;
+    }
+    if (off) {
+      this.dieEl.style.left = (this.w / 2 + off.x) + 'px';
+      this.dieEl.style.top = (this.h / 2 + off.y) + 'px';
     }
     var cls = 'die' + (state ? ' ' + state : '');
     if (this.dieEl.className !== cls) this.dieEl.className = cls;

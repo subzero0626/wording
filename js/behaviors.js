@@ -367,6 +367,12 @@ G.behaviors = (function () {
     e.data.lastPip = pip;
     e.data.spin = 0.7;            // 보드 위에서 이만큼 구른다
     e.data.spinT = 0;
+    e.data.hold = 0;
+    e.setBadge('');
+    /* 글자 둘레 아무 데나 — 굴릴 때마다 다른 자리에서 튀어나온다 */
+    var ang = Math.random() * Math.PI * 2;
+    var rad = Math.max(e.w, e.h) * 0.5 + U.rand(9, 19);
+    e.setDie(pip, 'rolling', { x: Math.cos(ang) * rad, y: Math.sin(ang) * rad * 0.8 });
     G.ui.floatMoney(e.x, e.y - 6, gain);
     G.fx.burst(e.x, e.y, '150,120,170', 14, 70);
     return { pip: pip, gain: gain };
@@ -1013,16 +1019,24 @@ G.behaviors = (function () {
         }
         if (e.data.spin <= 0) {
           e.data.spin = 0;
-          e.setDie(e.data.lastPip || 1, '');
+          e.setDie(e.data.lastPip || 1, '');     // 멎은 눈금을 잠깐 보여 준다
+          e.data.hold = 1.1;
         }
         return;
       }
+      /* 멎은 눈금을 잠깐 세워 두었다가 치운다 — 주사위는 굴릴 때만 보인다.
+         늘 붙어 있으면 장식이 되고, 굴릴 때마다 다른 데서 튀어나와야
+         그때그때 굴렸다는 것이 보인다 */
+      if (e.data.hold > 0) {
+        e.data.hold -= dt;
+        if (e.data.hold <= 0) { e.data.hold = 0; e.setDie(null); }
+      }
 
       if (e.data.ready) {
-        e.setDie(e.data.lastPip || 0, 'ready');
+        e.setBadge('굴릴 차례', 'good');
         return;
       }
-      e.setDie(e.data.lastPip || 0, '');
+      e.setBadge('');
       e.data.rollT = (e.data.rollT || 0) + dt;
       if (e.data.rollT >= C.PAY_PERIOD) {
         e.data.rollT = 0;

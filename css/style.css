@@ -393,7 +393,7 @@ button{
    숫자로 "+15%" 라 적지 않는다 — 왕관이 올라간 것만으로 충분하다.
    단색 한 겹이다. 금테와 보석을 얹었더니 이 화면에서 혼자 번쩍여 겉돌았다. */
 .ent .crown{
-  position:absolute; left:50%; top:-4px;
+  position:absolute; left:50%; top:-2px;
   width:16px; height:11px; pointer-events:none;
   transform:translateX(-50%);
   color:#b08a2e;
@@ -408,23 +408,25 @@ button{
 /* 주사위 — 글자 머리 위에서 작게 구른다. 패널로 빼 두면 보드에서 눈을
    떼게 되는데, 이 단어는 보드를 보게 만들려고 둔 것이라 거기서 굴린다. */
 .ent .die{
-  position:absolute; left:50%; top:-15px;
+  position:absolute; left:50%; top:50%;
   width:15px; height:15px; padding:2px;
   display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); gap:1px;
-  transform:translateX(-50%);
+  transform:translate(-50%,-50%);
   border-radius:3.5px;
-  background:#fffdf8; border:1px solid rgba(120,112,100,.42);
-  pointer-events:none; opacity:.45;
-  transition:opacity .2s ease;
+  background:#fffdf8; border:1px solid rgba(120,112,100,.5);
+  box-shadow:0 1px 3px rgba(40,36,30,.18);
+  pointer-events:none; z-index:2;
+  animation:dieIn .16s ease-out;
 }
-/* 굴릴 차례가 오면 또렷해진다 */
-.ent .die.ready{ opacity:1; border-color:rgba(70,150,110,.65); }
-.ent .die.rolling{ opacity:1; animation:dieShake .26s linear infinite; }
+.ent .die.rolling{ animation:dieIn .16s ease-out, dieShake .26s linear infinite .16s; }
 .ent .die i{ border-radius:50%; background:#3a362f; opacity:0; }
 .ent .die i.on{ opacity:1; }
+@keyframes dieIn{
+  from{ transform:translate(-50%,-50%) scale(.4); opacity:0; }
+}
 @keyframes dieShake{
-  0%,100%{ transform:translateX(-50%) rotate(-8deg); }
-  50%    { transform:translateX(-50%) rotate(8deg); }
+  0%,100%{ transform:translate(-50%,-50%) rotate(-9deg); }
+  50%    { transform:translate(-50%,-50%) rotate(9deg); }
 }
 /* 강화 별 — 글자 왼쪽 위 모서리에 비스듬히 붙는다.
    숫자로 "3강" 이라 적으면 보드가 계산표가 되므로 별의 개수로만 알린다 */
