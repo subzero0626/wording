@@ -7,7 +7,12 @@ var G = window.G || (window.G = {});
 G.save = (function () {
   /* 재화 규칙이 완전히 바뀌었으므로 v1 저장본은 이어받지 않는다 */
   /* v4: 좌표·방치·입력 고착 수정과 함께 전 유저 세이브를 새로 시작한다 */
-  var KEY = 'letters-board-v4';
+  /* v5: 시작 글자(8→10) · 생성 간격(60→40초) · 생성 단축 단계(14→15) ·
+         힌트권 값 · 방치 보상이 한꺼번에 바뀌었다. 예전 세이브를 이어받으면
+         바뀐 첫 판을 아무도 보지 못한다 — seedBoard 는 새 판에서만 돌고,
+         저장된 spawnLevel 이 그대로 살아 생성 간격도 옛날 값으로 남는다.
+         그래서 전 유저를 처음부터 다시 시작하게 한다 */
+  var KEY = 'letters-board-v5';
 
   /* 초기화한 뒤에는 다시 쓰지 않는다.
      이게 없으면 새로고침 직전의 beforeunload 가 방금 지운 자리에 현재 판을
@@ -69,10 +74,12 @@ G.save = (function () {
 
   function read() {
     try {
-      /* 옛 세이브는 이어받지 않는다 — 전 유저 초기화 */
-      try { localStorage.removeItem('letters-board-v3'); } catch (e1) { }
-      try { localStorage.removeItem('letters-board-v2'); } catch (e2) { }
-      try { localStorage.removeItem('letters-board-v1'); } catch (e3) { }
+      /* 옛 세이브는 이어받지 않는다 — 전 유저 초기화.
+         키만 올려도 새 판으로 시작하지만, 버려진 저장본이 브라우저에 계속
+         남아 자리를 먹으므로 지나간 판은 지워 둔다 */
+      for (var v = 1; v <= 4; v++) {
+        try { localStorage.removeItem('letters-board-v' + v); } catch (e1) { }
+      }
       var raw = localStorage.getItem(KEY);
       if (!raw) return null;
       var d = JSON.parse(raw);
@@ -86,10 +93,10 @@ G.save = (function () {
   function clear() {
     wiped = true;
     try { localStorage.removeItem(KEY); } catch (err) { }
-    /* 예전 키도 같이 지운다 */
-    try { localStorage.removeItem('letters-board-v3'); } catch (err) { }
-    try { localStorage.removeItem('letters-board-v2'); } catch (err) { }
-    try { localStorage.removeItem('letters-board-v1'); } catch (err) { }
+    /* 예전 키도 같이 지운다 — 키를 올릴 때마다 여기를 고쳐 쓰지 않게 돌려서 */
+    for (var v = 1; v <= 4; v++) {
+      try { localStorage.removeItem('letters-board-v' + v); } catch (err) { }
+    }
   }
 
   /** 저장된 오브젝트를 보드에 복원.
