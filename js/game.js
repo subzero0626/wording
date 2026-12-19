@@ -397,6 +397,31 @@ G.game = (function () {
     G.ui.setPausedUI(paused);
   }
 
+  /**
+   * 손으로 만들지 않고 단어를 보드에 세운다 — 시험해 보려고 둔 것이다.
+   * 콘솔에서 G.give('DICE', 'CROWN') 처럼 부른다. 크롬이 콘솔 붙여넣기를
+   * 막아 두기 때문에, 길게 붙여넣는 대신 짧게 쳐서 될 만큼으로 줄였다.
+   *
+   * 아무 데서도 저절로 불리지 않으므로 그냥 두어도 게임에는 영향이 없다.
+   * 정원은 보지 않는다 — 넘겨서라도 세운다. 시험하는 쪽이 목적이라서다.
+   */
+  G.give = function () {
+    var ids = Array.prototype.slice.call(arguments);
+    if (!ids.length) ids = ['DICE', 'CROWN'];
+    var b = G.board.size(), made = [];
+    for (var i = 0; i < ids.length; i++) {
+      var id = String(ids[i]).toUpperCase();
+      if (!G.WORD_BY_ID[id]) { console.warn(id + ' — 능력 단어가 아니다'); continue; }
+      G.board.makeWord(id, b.w * 0.5 + (i - (ids.length - 1) / 2) * 120, b.h * 0.5);
+      G.state.discovered[id] = true;
+      G.state.madeWords[id] = (G.state.madeWords[id] || 0) + 1;
+      made.push(id);
+    }
+    G.ui.renderCodex();
+    G.save.write();
+    return made.join(' ') || '(없음)';
+  };
+
   function hardReset() {
     running = false;
     G.save.clear();
