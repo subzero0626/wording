@@ -228,6 +228,40 @@ var G = window.G || (window.G = {});
    * 왕관을 씌우거나 벗긴다. 강화 별과 같은 방식으로 글자 위에 얹는다 —
    * 숫자로 "+15%" 라 적지 않고 왕관 하나로만 알린다.
    */
+  /* 눈금마다 쓰는 점 자리 (가운데는 홀수에만) */
+  var DIE_PIPS = {
+    0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8],
+    4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+  };
+
+  /**
+   * 글자 머리 위의 작은 주사위.
+   * @param pip   보여 줄 눈금 (0 이면 빈 면)
+   * @param state 'ready' 면 또렷하게 · 'rolling' 이면 흔들린다
+   */
+  Entity.prototype.setDie = function (pip, state) {
+    if (!this.el) return;
+    if (pip == null) {
+      if (this.dieEl) { this.el.removeChild(this.dieEl); this.dieEl = null; }
+      return;
+    }
+    if (!this.dieEl) {
+      this.dieEl = document.createElement('div');
+      this.dieEl.className = 'die';
+      this.dieEl.innerHTML = new Array(10).join('<i></i>');
+      this.el.appendChild(this.dieEl);
+    }
+    var cls = 'die' + (state ? ' ' + state : '');
+    if (this.dieEl.className !== cls) this.dieEl.className = cls;
+    if (this.dieShown !== pip) {
+      this.dieShown = pip;
+      var on = DIE_PIPS[pip] || [], dots = this.dieEl.children;
+      for (var i = 0; i < dots.length; i++) {
+        dots[i].classList.toggle('on', on.indexOf(i) >= 0);
+      }
+    }
+  };
+
   Entity.prototype.setCrown = function (on) {
     if (!this.el) return;
     if (!on) {
@@ -237,15 +271,11 @@ var G = window.G || (window.G = {});
     if (this.crownEl) return;
     this.crownEl = document.createElement('div');
     this.crownEl.className = 'crown';
-    /* clip-path 로 오려낸 삼각형은 뾰족한 끝이 뭉개져 왕관으로 보이지 않았다.
-       테두리와 알과 띠를 따로 그려 넣은 svg 를 쓴다 */
+    /* 단색 한 겹으로만 그린다. 금테·보석·그림자를 얹었더니 이 화면에서
+       혼자 번쩍여 겉돌았다 — 보드 위의 것은 전부 납작한 먹선이다 */
     this.crownEl.innerHTML =
-      '<svg viewBox="0 0 32 22" aria-hidden="true">' +
-        '<path class="cr-b" d="M2.6 6.4 8.4 12 16 2.2 23.6 12l5.8-5.6-2.1 12.3a1.6 1.6 0 0 1-1.6 1.3H6.3a1.6 1.6 0 0 1-1.6-1.3Z"/>' +
-        '<rect class="cr-r" x="5.6" y="16.4" width="20.8" height="2.5" rx="1.25"/>' +
-        '<circle class="cr-j" cx="2.6" cy="5.6" r="2.3"/>' +
-        '<circle class="cr-j" cx="16" cy="2.0" r="2.5"/>' +
-        '<circle class="cr-j" cx="29.4" cy="5.6" r="2.3"/>' +
+      '<svg viewBox="0 0 24 16" aria-hidden="true">' +
+        '<path d="M1.6 3.2 6.8 9 12 1.4 17.2 9l5.2-5.8-1.8 11.2H3.4Z"/>' +
       '</svg>';
     this.el.appendChild(this.crownEl);
   };

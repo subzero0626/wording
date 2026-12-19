@@ -324,25 +324,31 @@ G.behaviors = (function () {
    * 목록에서 앞에 선 단어가 유리해진다.
    *
    * 왕관 자신과 한 푼도 못 버는 것(물 없는 FISH, 유령)은 후보에서 뺀다.
-   * 여럿 세워도 한 번만 걸린다 (같은 종류끼리 겹치지 않는 규칙).
+   * 왕관이 여럿이면 잘 버는 순서대로 하나씩 간다 — 둘째 왕관은 둘째로 잘
+   * 버는 단어에게 간다. 한 단어가 둘을 겹쳐 쓰지는 않는다.
    */
   function applyCrowns(list) {
-    var i, e, crowns = 0, best = null, bestRate = 0;
+    var i, e, crowns = 0, cand = [];
     for (i = 0; i < list.length; i++) {
       e = list[i];
       if (e.type !== 'word' || e.burning) continue;
       if (e.text === 'CROWN') { crowns++; continue; }
       var r = e.rate();
-      if (r > bestRate) { bestRate = r; best = e; }
+      if (r > 0) cand.push({ e: e, r: r });
     }
-    /* 왕관이 없거나 씌울 데가 없으면 전부 벗긴다 */
-    if (!crowns || !best || bestRate <= 0) best = null;
+    /* 잘 버는 순서로 세워 놓고 왕관 수만큼 앞에서부터 씌운다 —
+       둘째 왕관은 둘째로 잘 버는 단어에게 간다. 한 단어에 두 개가
+       겹치지는 않는다 */
+    cand.sort(function (a, b) { return b.r - a.r; });
+    var wear = {};
+    for (i = 0; i < crowns && i < cand.length; i++) wear[cand[i].e.id] = cand[i].e;
+
     for (i = 0; i < list.length; i++) {
       e = list[i];
       if (e.type !== 'word') continue;
-      e.setCrown(e === best);
+      e.setCrown(!!wear[e.id]);
     }
-    if (best) best.incomeMul *= C.CROWN_INCOME;
+    for (var k in wear) wear[k].incomeMul *= C.CROWN_INCOME;
   }
 
   /**
@@ -358,6 +364,9 @@ G.behaviors = (function () {
     var gain = pip * C.DICE_PAY;
     G.state.money += gain;
     G.state.totalEarned += gain;
+    e.data.lastPip = pip;
+    e.data.spin = 0.7;            // 보드 위에서 이만큼 구른다
+    e.data.spinT = 0;
     G.ui.floatMoney(e.x, e.y - 6, gain);
     G.fx.burst(e.x, e.y, '150,120,170', 14, 70);
     return { pip: pip, gain: gain };
@@ -992,16 +1001,32 @@ G.behaviors = (function () {
      */
     DICE: function (e, dt) {
       e.incomeMul = 0;
-      if (e.data.ready) {
-        e.setBadge('굴릴 차례', 'good');
+
+      /* 구르는 중 — 눈금을 빠르게 갈아 끼운다. 프레임으로 돌리므로
+         일시정지하면 같이 멎고, 타이머가 따로 남지도 않는다 */
+      if (e.data.spin > 0) {
+        e.data.spin -= dt;
+        e.data.spinT = (e.data.spinT || 0) + dt;
+        if (e.data.spinT > 0.06) {
+          e.data.spinT = 0;
+          e.setDie(1 + Math.floor(Math.random() * C.DICE_FACES), 'rolling');
+        }
+        if (e.data.spin <= 0) {
+          e.data.spin = 0;
+          e.setDie(e.data.lastPip || 1, '');
+        }
         return;
       }
+
+      if (e.data.ready) {
+        e.setDie(e.data.lastPip || 0, 'ready');
+        return;
+      }
+      e.setDie(e.data.lastPip || 0, '');
       e.data.rollT = (e.data.rollT || 0) + dt;
       if (e.data.rollT >= C.PAY_PERIOD) {
         e.data.rollT = 0;
         e.data.ready = 1;
-      } else {
-        e.setBadge('');
       }
     },
 

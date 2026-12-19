@@ -291,11 +291,13 @@ G.C = {
   DICE_PAY: 6,           // 눈금 하나당 받는 액수
 
   /* --- 왕관(CROWN) ---
-     보드에서 지금 가장 잘 버는 단어 하나에 씌워진다. 거리와 상관없이
-     보드 전체에서 딱 하나라, 곁에 세우는 SUN·MOON 과 축이 다르다.
+     보드에서 지금 가장 잘 버는 단어에 씌워진다. 거리와 상관없이 보드
+     전체에서 고르므로, 곁에 세우는 SUN·MOON 과 축이 다르다.
      긴 단어를 만들수록 왕관의 값도 커지므로, 이 게임이 바라는 것과 같은
-     방향을 가리킨다. 여럿 세워도 한 번만 걸린다 */
-  CROWN_INCOME: 1.15,    // 가장 잘 버는 단어의 벌이 +15%
+     방향을 가리킨다.
+     왕관이 여럿이면 잘 버는 순서대로 하나씩 간다 — 둘째 왕관은 둘째로
+     잘 버는 단어에게. 한 단어가 둘을 겹쳐 쓰지는 않는다 */
+  CROWN_INCOME: 1.25,    // 가장 잘 버는 단어의 벌이 +25%
 
   EVENT_CUT: 0.1,        // 20초 벌이의 10%
   EVENT_FLAT: 10,        // 보드가 아직 작을 때를 받쳐 주는 최소분
@@ -1124,8 +1126,8 @@ G.DETAIL = (function () {
     DICE: C.PAY_PERIOD + '초마다 굴릴 차례가 한 번 온다. 눈금 하나당 ' + C.DICE_PAY +
       'w (' + C.DICE_PAY + '~' + (C.DICE_PAY * C.DICE_FACES) + 'w, 평균 ' +
       Math.round(C.DICE_PAY * (C.DICE_FACES + 1) / 2) + 'w). 차례는 쌓이지 않는다.',
-    CROWN: '지금 가장 잘 버는 단어 하나의 벌이 ' + boost(C.CROWN_INCOME) +
-      ' (여러 개를 세워도 한 번).',
+    CROWN: '지금 가장 잘 버는 단어의 벌이 ' + boost(C.CROWN_INCOME) +
+      '. 왕관이 여럿이면 그 다음으로 잘 버는 단어까지 차례로 씌워진다.',
     GHOST: '자리 비운 몫이 한 마리마다 +' + Math.round(C.GHOST_OFFLINE * 100) +
       '%p (기본 ' + Math.round(C.OFFLINE_RATE * 100) + '%, 최대 ' +
       Math.round((C.OFFLINE_RATE + C.GHOST_MAX * C.GHOST_OFFLINE) * 100) + '%, ' +
