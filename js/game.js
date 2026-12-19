@@ -120,11 +120,17 @@ G.game = (function () {
   /**
    * 첫 판.
    * 무작위로 뿌리면 자음만 잔뜩 나와 한 단어도 못 만들고 멍하니 기다리게 된다.
-   * 그래서 시작 글자는 정해 둔다 — 이 여덟 개로 CAT · RAT · CARE · STORE ·
-   * SNORE · CRATE · ACTORS … 처럼 여러 갈래가 바로 열린다.
+   * 그래서 시작 글자는 정해 둔다 — 이 열 개로 CAT · RAT · CARE · STORE ·
+   * SNORE · CRATE · TRAIL · SNAIL · CLOSE · SILENT · ACTORS … 처럼 여러 갈래가
+   * 바로 열린다.
+   *
+   * 여덟 개(C A T R E S O N)이던 때에는 다섯 글자 단어가 110개뿐이라 처음 보는
+   * 사람은 CAT·RAT 만 만들고 말았는데, 세 글자는 낱글자로 두는 것보다 1w 더 벌
+   * 뿐이라 애써 만든 보람이 보이지 않았다. I·L 을 더하면 다섯 글자 346개 ·
+   * 여섯 글자 286개로 늘어 첫 손에서 긴 단어에 닿는다.
    */
   function seedBoard() {
-    var seed = ['C', 'A', 'T', 'R', 'E', 'S', 'O', 'N'];
+    var seed = ['C', 'A', 'T', 'R', 'E', 'S', 'O', 'N', 'I', 'L'];
     for (var i = 0; i < C.START_LETTERS; i++) {
       G.board.spawnLetter(seed[i] || G.randomLetter());
     }

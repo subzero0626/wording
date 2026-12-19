@@ -11,15 +11,19 @@ function makeEl(tag) {
     tagName: (tag || 'div').toUpperCase(),
     style: new Proxy({ setProperty(k, v) { this['--' + k.replace(/^--/, '')] = v; } },
       { get: (t, k) => t[k] || '', set: (t, k, v) => (t[k] = v, true) }),
-    children: [], parentNode: null, dataset: {}, textContent: '', innerHTML: '',
+    children: [], childNodes: [], parentNode: null, dataset: {}, textContent: '', innerHTML: '',
     classList: {
       add: (...c) => c.forEach(x => cls.add(x)),
       remove: (...c) => c.forEach(x => cls.delete(x)),
       toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)),
       contains: c => cls.has(c)
     },
-    appendChild(c) { c.parentNode = el; el.children.push(c); return c; },
-    removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); return c; },
+    appendChild(c) { c.parentNode = el; el.children.push(c); el.childNodes.push(c); return c; },
+    removeChild(c) {
+      const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1);
+      const j = el.childNodes.indexOf(c); if (j >= 0) el.childNodes.splice(j, 1);
+      return c;
+    },
     addEventListener(k, f) { (hs[k] || (hs[k] = [])).push(f); }, removeEventListener() {},
     setAttribute() {}, getAttribute: () => null,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 700 }),
@@ -58,14 +62,17 @@ const S = {
     setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; }
   },
   navigator: { userAgent: 'node' }, performance: { now: () => Date.now() },
+  /* util.appScale 이 읽는다 — 빈 값이면 배율 1 로 떨어진다 */
+  getComputedStyle: () => ({ getPropertyValue: () => '' }),
   innerWidth: 1200, innerHeight: 800, devicePixelRatio: 1,
   addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addListener() {} })
 };
 S.window = S; S.globalThis = S;
 vm.createContext(S);
 
-for (const f of ['js/util.js', 'js/dict.js', 'js/defs.js', 'js/data.js', 'js/fx.js', 'js/entity.js',
-  'js/board.js', 'js/drag.js', 'js/behaviors.js', 'js/ui.js', 'js/save.js', 'js/game.js']) {
+for (const f of ['js/util.js', 'js/dict.js', 'js/defs.js', 'js/data.js', 'js/fx.js', 'js/skin.js',
+  'js/sfx.js', 'js/entity.js', 'js/board.js', 'js/drag.js', 'js/behaviors.js', 'js/ui.js',
+  'js/save.js', 'js/game.js']) {
   vm.runInContext(fs.readFileSync(f, 'utf8'), S, { filename: f });
 }
 
