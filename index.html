@@ -188,10 +188,12 @@
   <!-- 화면 아래 가운데 — 조용히 돌아가는 한 줄 안내.
        처음 보는 사람에게만 필요한 것이라, 단어를 어느 정도 만들고 나면 사라진다 -->
   <div id="tip" aria-hidden="true">
-    <svg class="tip-i" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M9.2 18h5.6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.1 1 1.7h5.2c.1-.6.4-1.2 1-1.7A6 6 0 0 0 12 3Z"
-            fill="none" stroke="currentColor" stroke-width="1.7"
-            stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 작은 크기에서는 외곽선보다 채운 모양이 훨씬 잘 읽힌다 —
+         1.7px 선으로 그렸더니 유리구만 동그랗게 뭉쳐 보였다 -->
+    <svg class="tip-i" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+      <path d="M12 2.6a6.6 6.6 0 0 0-3.8 12c.42.3.68.78.68 1.3v.5h6.24v-.5c0-.52.26-1 .68-1.3A6.6 6.6 0 0 0 12 2.6Z"/>
+      <rect x="8.9" y="17.9" width="6.2" height="1.6" rx=".8"/>
+      <rect x="10.2" y="20.6" width="3.6" height="1.5" rx=".75"/>
     </svg>
     <span class="tip-k">TIP</span>
     <span class="tip-t"></span>

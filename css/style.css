@@ -1332,7 +1332,7 @@ button{
 #tip.show{ opacity:1; }
 #tip.hidden{ display:none; }
 #tip .tip-i{
-  flex:none; width:12px; height:12px; opacity:.7;
+  flex:none; display:block; width:13px; height:13px; opacity:.62;
   transform:translateY(-.5px);
 }
 #tip .tip-k{
